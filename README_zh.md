@@ -35,7 +35,7 @@ Grok、DeepSeek、通义千问，或者你自己的本地模型，它们就在�
 **Windows：** 下载安装包，解压后双击 `Cuddlepuff.bat`。什么都不用先装：包里带了 `uv`，
 第一次启动会自动装好 Python 环境和便携 Node。
 
-**Mac：** 双击 `Cuddlepuff.command`。理论上支持，但还没在 Mac 上实测过。
+**Mac：** 双击 `Cuddlepuff.command`。Mac 理论支持、未实测。
 
 然后打开 **设置**，加上你想用的 AI：装好它们的命令行程序（比如 Codex、Gemini CLI），
 或者填 API 密钥，或者指向你的本地模型。Claude 卡片的连接程序会在你第一次用到它时自动下载。

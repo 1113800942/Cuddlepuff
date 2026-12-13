@@ -41,8 +41,8 @@ you triple-click it.
 `Cuddlepuff.bat`. Nothing else to install first: the package brings its own
 `uv`, and the first start sets up Python and a portable Node by itself.
 
-**Mac:** double-click `Cuddlepuff.command`. Mac should work but has not been
-tested yet.
+**Mac:** double-click `Cuddlepuff.command`. Mac should work but is untested
+so far.
 
 Then open **Settings** and add the AIs you want: install their command-line
 programs (for example Codex or Gemini CLI), or paste an API key, or point it at

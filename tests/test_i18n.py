@@ -22,3 +22,14 @@ def test_switch_and_fallback():
 
 def test_auto_follows_system():
     assert i18n.set_language("auto") in i18n.available()
+
+
+def test_character_names_are_real_names_not_single_letters():
+    """角色菜单不能只显示一个字母（2026-12-13 英文版里 C、B、G、D 只剩单个字母）。"""
+    import json
+    from pathlib import Path
+    for f in sorted((Path(__file__).resolve().parents[1] / "cuddlepuff" / "i18n" / "locales").glob("*.json")):
+        d = json.loads(f.read_text(encoding="utf-8"))
+        for k, v in d.items():
+            if k.startswith("char."):
+                assert len(v.strip()) > 1, (f.name, k, v)
