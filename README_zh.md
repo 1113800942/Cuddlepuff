@@ -1,5 +1,7 @@
 # Cuddlepuff 抱抱小毛团
 
+![Cuddlepuff：会聊天、会说话、还能一起帮你干活的 AI 桌宠](docs/cover.png)
+
 **会聊天、会说话、还能一起帮你干活的 AI 桌宠。**
 
 Cuddlepuff 把不同公司的 AI 放进桌面上的同一个窗口。勾上 Claude、Codex、Gemini、
@@ -11,6 +13,20 @@ Grok、DeepSeek、通义千问，或者你自己的本地模型，它们就在�
 会把回答念出来，连点三下还会跳一小段舞。
 
 [English](README.md)
+
+## 效果演示
+
+六个 AI 在同一个群聊里轮流回答：
+
+![六个 AI 的群聊](docs/demo_group_chat.gif)
+
+皮肤和彩蛋：
+
+![皮肤和彩蛋](docs/demo_skins_eggs.gif)
+
+| 群聊 | 设置：接入各家 AI |
+| --- | --- |
+| ![群聊](docs/shot_group_chat.png) | ![设置](docs/shot_settings.png) |
 
 ## 能做什么
 

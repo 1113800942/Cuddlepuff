@@ -17,10 +17,10 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT_DIR = ROOT.parent / "cuddlepuff_release"   # 项目文件夹旁边（不写死本机盘符）
 MODELS_SRC = Path(os.environ.get("APPDATA", "")) / "Cuddlepuff" / "models" / "moss-tts-nano"
 
-TOP_FILES = ["Cuddlepuff.bat", "Cuddlepuff.command", "pyproject.toml", "uv.lock", "README.md", ".gitignore"]
+TOP_FILES = ["Cuddlepuff.bat", "Cuddlepuff.command", "pyproject.toml", "uv.lock", "README.md", "README_zh.md", "LICENSE", ".gitignore"]
 TOP_DIRS = ["cuddlepuff", "characters", "video_clips", "assets", "resources", "vendor"]
-SKIP_PARTS = {"__pycache__", ".cache", ".pytest_cache"}
-SKIP_NAMES = {".gitattributes"}
+SKIP_PARTS = {"__pycache__", ".cache", ".pytest_cache", ".git", ".git_vendor_original"}   # vendor 原仓库的 git 记录不带（2026-12-13）
+SKIP_NAMES = {".gitattributes", "sample.psd", "sample2.psd"}                                # vendor 自带的示例 PSD 不带（2026-12-13）
 
 
 def _walk(base, arc_base):
@@ -52,12 +52,14 @@ def check(items):
             "agents/claude/package-lock.json", "agents/codex/package-lock.json",
             "agents/codex/node_modules/@agentclientprotocol/codex-acp/dist/index.js",
             "vendor/moss_tts_nano_onnx/LICENSE", "vendor/moss_tts_nano_onnx/NOTICE",
-            "bin/uv.exe", "vendor/uv/LICENSE-MIT", "vendor/uv/LICENSE-APACHE",
+            "LICENSE", "README_zh.md", "bin/uv.exe", "vendor/uv/LICENSE-MIT", "vendor/uv/LICENSE-APACHE",
             "models/moss-tts-nano/MOSS-TTS-Nano-100M-ONNX/moss_tts_global_shared.data",
             "models/moss-tts-nano/MOSS-Audio-Tokenizer-Nano-ONNX/moss_audio_tokenizer_encode.data"]
     problems += [f"缺：{m}" for m in must if m not in names]
     banned = ("agents/claude/node_modules/", "runtime/", "_work/", "_tools/", "_logs/", "_inbox/", "tests/", ".venv/")
     problems += [f"不该带：{a}" for a in names if a.startswith(banned) or a in ("HANDOFF.md", "qc_report.md")]
+    problems += [f"不该带：{a}" for a in names
+                 if set(a.split("/")) & {".git", ".git_vendor_original"} or a.rsplit("/", 1)[-1] in ("sample.psd", "sample2.psd")]
     return problems
 
 

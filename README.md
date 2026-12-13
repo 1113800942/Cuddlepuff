@@ -1,5 +1,7 @@
 # Cuddlepuff
 
+![Cuddlepuff: AI desktop pets that chat, talk and work together for you](docs/cover.png)
+
 **AI desktop pets that chat, talk and work together for you.**
 
 Cuddlepuff puts AIs from different companies into one window on your desktop.
@@ -13,6 +15,20 @@ character that idles, reacts, reads its answers aloud and plays a little dance w
 you triple-click it.
 
 [中文说明](README_zh.md)
+
+## See it in action
+
+Six AIs in one group chat, each answering in turn:
+
+![Group chat with six AIs](docs/demo_group_chat.gif)
+
+Skins and easter eggs:
+
+![Skins and easter eggs](docs/demo_skins_eggs.gif)
+
+| Group chat | Settings: connect any AI |
+| --- | --- |
+| ![Group chat](docs/shot_group_chat.png) | ![Settings](docs/shot_settings.png) |
 
 ## What it does
 
