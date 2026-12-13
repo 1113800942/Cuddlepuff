@@ -1,7 +1,7 @@
 """chat 模块的「简介」小窗口（2026-12-12 用户定：替掉对话窗口顶上的「置顶」按钮）。
 只放作者的作品和平台链接，点了用系统浏览器打开；带邀请码 / 推荐码的链接都写在下面 LINKS 里，只改这一处。
 不认识别的模块；声音克隆的链接和 speech.clone.ONLINE_CLONE_URL 必须一样（tests/test_chat_about.py 查）。"""
-from cuddlepuff import theme
+from cuddlepuff import theme, __version__
 from cuddlepuff import i18n
 from cuddlepuff.i18n import t
 
@@ -49,7 +49,7 @@ def all_urls():
 def build_dialog(parent):   # i18n-fresh：每次打开都新建；截图检查也用它
     from PySide6.QtCore import Qt
     from PySide6.QtWidgets import QDialog, QHBoxLayout, QLabel, QPushButton, QVBoxLayout
-    dlg = QDialog(parent); dlg.setWindowTitle(t("about.title")); dlg.setObjectName("plain")
+    dlg = QDialog(parent); dlg.setWindowTitle(f"{t('about.title')}  v{__version__}"); dlg.setObjectName("plain")   # 版本号只显示在窗口标题这一处（用户定）
     dlg.setStyleSheet(theme.window_qss()); dlg.resize(460, 420)
     v = QVBoxLayout(dlg); v.setSpacing(10)
     intro = QLabel(t("about.intro")); intro.setWordWrap(True); v.addWidget(intro)

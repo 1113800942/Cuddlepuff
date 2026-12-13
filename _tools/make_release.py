@@ -15,6 +15,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT_DIR = ROOT.parent / "cuddlepuff_release"   # 项目文件夹旁边（不写死本机盘符）
+VERSION = __import__("re").search(r'__version__ = "([^"]+)"', (ROOT / "cuddlepuff" / "__init__.py").read_text(encoding="utf-8"))[1]
 MODELS_SRC = Path(os.environ.get("APPDATA", "")) / "Cuddlepuff" / "models" / "moss-tts-nano"
 
 TOP_FILES = ["Cuddlepuff.bat", "Cuddlepuff.command", "pyproject.toml", "uv.lock", "README.md", "README_zh.md", "LICENSE", ".gitignore"]
@@ -66,9 +67,9 @@ def check(items):
 def next_name():
     day = datetime.date.today().strftime("%Y%m%d")
     n = 1
-    while (OUT_DIR / f"Cuddlepuff_{day}_{n:03d}.zip").exists():
+    while (OUT_DIR / f"Cuddlepuff_v{VERSION}_{day}_{n:03d}.zip").exists():   # 包名带版本号
         n += 1
-    return OUT_DIR / f"Cuddlepuff_{day}_{n:03d}.zip"
+    return OUT_DIR / f"Cuddlepuff_v{VERSION}_{day}_{n:03d}.zip"
 
 
 if __name__ == "__main__":

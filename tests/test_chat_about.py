@@ -49,3 +49,15 @@ def test_english_about_texts_are_all_english():
     for k, v in d.items():
         if k.startswith("about.") or k in ("chat.about", "clone.online", "skin.online"):
             assert not re.search(r"[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]", v), (k, v)
+
+
+def test_version_is_one_number_everywhere():
+    """版本号只在 cuddlepuff/__init__.py 写一次，pyproject.toml 和 uv.lock 跟它一致，简介窗口标题显示它。"""
+    import re
+    from cuddlepuff import __version__
+    root = Path(__file__).resolve().parents[1]
+    assert re.fullmatch(r"\d+\.\d+\.\d+", __version__)
+    assert f'version = "{__version__}"' in (root / "pyproject.toml").read_text(encoding="utf-8")
+    assert f'name = "cuddlepuff"\nversion = "{__version__}"' in (root / "uv.lock").read_text(encoding="utf-8")
+    src = (root / "cuddlepuff" / "chat" / "about.py").read_text(encoding="utf-8")
+    assert "v{__version__}" in src and src.count("__version__") == 2   # 只在窗口标题一处显示
