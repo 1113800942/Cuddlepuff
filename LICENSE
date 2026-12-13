@@ -1,0 +1,75 @@
+Cuddlepuff License 1.0
+
+Copyright (c) 2026 YJ AI studio (https://github.com/1113800942). All rights reserved
+except as granted below.
+
+"Cuddlepuff" means the software in this repository and in the official release
+packages, including its source code, characters, skins, artwork, animations,
+video clips and texts, but NOT the third-party components listed under
+"Third-party components" below.
+
+1. Use. You may use Cuddlepuff free of charge, for any purpose, at home, at
+   school or at work, including in a business.
+
+2. Sharing. You may share unmodified copies of Cuddlepuff (the source code or an
+   official release package), as long as:
+   a) you do not charge anything for them, and do not sell them on their own or
+      as part of any paid product, bundle, subscription or service;
+   b) you keep this license file and all copyright and author notices intact;
+   c) you clearly name the author and link to
+      https://github.com/1113800942/Cuddlepuff.
+
+3. Extensions. You may extend Cuddlepuff through the ways it provides for that:
+   importing skins, voices and characters, adding AI agent cards or connections,
+   and choosing your own models or engines in its settings. Skins, voices, cards
+   and other material that you make yourself remain yours, and you may share
+   them on your own terms.
+
+4. What you may not do. You may not:
+   a) modify, translate, adapt or build a derived product from Cuddlepuff's
+      source code or artwork, or publish or share a modified version of it;
+   b) sell Cuddlepuff, charge for access to it, or use it as part of anything
+      you sell (using it as a tool in your own work is fine; see section 1);
+   c) remove or change the author's name or credits, or present Cuddlepuff or
+      any part of it as your own work.
+   If you want a change, please ask the author; open an issue at
+   https://github.com/1113800942/Cuddlepuff.
+   You may read and learn from the source code. Writing your own program from
+   scratch, in your own code and with your own artwork, is not restricted by
+   this license; copying Cuddlepuff's code or artwork into it, or re-skinning or
+   renaming Cuddlepuff and calling it yours, is.
+
+5. Third-party components. Some parts of Cuddlepuff come from other authors and
+   stay under their own licenses, which this license does not change. They
+   include the Anime2.5DRig engine (MIT, vendor/Anime2.5DRig), MOSS-TTS-Nano
+   (Apache-2.0), uv (MIT / Apache-2.0), Noto Sans SC (SIL Open Font License 1.1,
+   assets/fonts) and the npm packages listed in agents/. See each component's
+   own license file. The Claude connector is not included; it is downloaded
+   from npm on first use under Anthropic's own terms.
+
+6. Ending. If you break these terms, your rights under this license end
+   automatically. They come back if you fix the problem within 30 days after
+   the author tells you about it, unless it is the second time.
+
+7. No warranty. Cuddlepuff is provided "as is", without any warranty. The author
+   is not liable for any damage or loss arising from its use.
+
+The author may also grant other permissions on request.
+
+---
+
+中文说明（以上英文条款为准）
+
+- 可以免费使用，在家、在学校、在公司办公都可以。
+- 可以原样转发（源码或官方安装包），但不能收钱、不能拿去卖或夹在任何收费产品里，
+  要保留本协议和作者署名，并注明作者和 https://github.com/1113800942/Cuddlepuff 。
+- 可以用程序自带的方式扩展：导入皮肤、声音、角色，添加 AI 卡片和连接，在设置里换模型和引擎。
+  你自己做的皮肤、声音、卡片归你自己。
+- 不可以修改源码或美术、不可以拿去做衍生产品或发布改过的版本；不可以拿去卖；
+  不可以去掉作者署名或说成是你自己做的。想改什么，请到 GitHub 提 issue 告诉作者。
+- 可以看源码、从中学习。完全用自己的代码和自己的美术从头写一个程序，不受本协议限制；
+  但把 Cuddlepuff 的代码或美术抄进去，或者把 Cuddlepuff 换个皮、改个名就说成是自己的，不可以。
+- 第三方部件（Anime2.5DRig 引擎、MOSS-TTS-Nano、uv、思源黑体、agents/ 里的 npm 包）
+  按它们各自原来的协议，不受本协议约束。
+- 违反条款，使用权自动终止；收到作者通知后 30 天内改正可以恢复（第二次违反不再恢复）。
+- 软件按现状提供，作者不做任何保证，不承担任何责任。

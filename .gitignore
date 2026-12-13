@@ -1,0 +1,29 @@
+
+# ACP 连接小程序（npm 装的，不进仓库）
+agents/*/node_modules/
+
+# portable Node downloaded on first run (cuddlepuff/firstrun)
+runtime/
+# MOSS models bundled into the release by _tools/make_release.py
+models/
+
+# 开发用，不进仓库（2026-12-13 推 GitHub 前补）
+.venv/
+.pytest_cache/
+__pycache__/
+*.pyc
+_work/
+_logs/
+_inbox/
+HANDOFF*.md
+HANDOVER*.md
+qc_report.md
+release/
+# 用户自己导入的皮肤、导入时的临时文件夹
+characters/u_*/
+characters/tmp*/
+# 第三方引擎自带的 git 记录和用不到的示例 PSD
+vendor/Anime2.5DRig/.git/
+vendor/Anime2.5DRig/sample.psd
+vendor/Anime2.5DRig/.git_vendor_original/
+vendor/Anime2.5DRig/sample2.psd

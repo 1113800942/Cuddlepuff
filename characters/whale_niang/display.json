@@ -1,0 +1,17 @@
+{
+  "scale": 1.32,
+  "feet_y": 0.695,
+  "shift_y": 0.1625,
+  "mid_x": 508.5,
+  "arm_l": [
+    460.6,
+    488.9
+  ],
+  "arm_r": [
+    560.3,
+    488.6
+  ],
+  "arm_l_rest": 0.565,
+  "arm_r_rest": 0.537,
+  "hands_over_body": true
+}

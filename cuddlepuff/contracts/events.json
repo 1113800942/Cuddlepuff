@@ -1,0 +1,292 @@
+{
+  "avatar.set_state": {
+    "fields": {
+      "state": "str: idle | working | done | error"
+    },
+    "desc": "切换形象状态"
+  },
+  "avatar.say": {
+    "fields": {
+      "text": "str"
+    },
+    "desc": "形象说一句（气泡+张嘴）"
+  },
+  "avatar.progress": {
+    "fields": {
+      "value": "float 0-1",
+      "label": "str"
+    },
+    "desc": "头顶进度条"
+  },
+  "avatar.set_character": {
+    "fields": {
+      "name": "str: c_niang | bao_mei | g_mummy | whale_niang"
+    },
+    "desc": "换角色"
+  },
+  "task.done": {
+    "fields": {
+      "source": "str",
+      "summary": "str"
+    },
+    "desc": "任务完成"
+  },
+  "task.error": {
+    "fields": {
+      "source": "str",
+      "message": "str",
+      "log_tail": "str"
+    },
+    "desc": "出错并附日志末尾"
+  },
+  "brain.ask": {
+    "fields": {
+      "text": "str",
+      "image": "str: 图片文件路径，没有就空字符串",
+      "targets": "list: 要问哪几家（档案 id）；不给或空＝当前默认那家；不止一家＝群聊",
+      "turn_id": "str: 这一问的编号（对话窗口用来对上回答），可空",
+      "speak": "bool: True＝回答照常朗读；False＝不念（ComfyUI 出错分析，免得突然出声）"
+    },
+    "desc": "问大脑一句（可带一张图）"
+  },
+  "ui.explain_error": {
+    "fields": {
+      "text": "str: 请 AI 分析这次 ComfyUI 出错的完整问题（报错 + 日志尾巴）"
+    },
+    "desc": "ComfyUI 出错：对话窗口按当前侧边栏勾选决定找谁分析；一个都没勾就回 ui.explain_offer"
+  },
+  "ui.explain_offer": {
+    "fields": {
+      "text": "str: 同 ui.explain_error 的问题"
+    },
+    "desc": "侧边栏没勾 AI：报错气泡出“让 AI 分析”按钮，点了打开对话窗口并把问题填进输入框（不自动发）"
+  },
+  "brain.reply": {
+    "fields": {
+      "text": "str",
+      "ok": "bool",
+      "login_cmd": "str: 没登录时要打开的命令行程序路径，其他情况空字符串",
+      "agent_id": "str: 哪一家答的（档案 id；空＝默认那家）",
+      "turn_id": "str: 对应哪一问"
+    },
+    "desc": "大脑的回答；ok=False 时 text 是出错说明；群聊里 AI 没有要补充的（[PASS]）时 text 为空，对话窗口把那一格去掉"
+  },
+  "app.already_running": {
+    "fields": {},
+    "desc": "桌宠已在运行时又双击了图标：已开的那只跳到前面打招呼（新开的那个自己退出）"
+  },
+  "ui.language_changed": {
+    "fields": {
+      "code": "str: 新的界面语言代码，如 en、zh"
+    },
+    "desc": "界面语言换了：每个有界面文字的模块当场把自己的文字换成新语言（不用重启）"
+  },
+  "agent.switched": {
+    "fields": {
+      "profile_id": "str"
+    },
+    "desc": "换了正在用的 AI 小伙伴（连接档案）：大脑模块清掉上一家的会话，从头开始"
+  },
+  "ui.theme_changed": {
+    "fields": {
+      "name": "str: cream | sea | night"
+    },
+    "desc": "换了预制风格：有界面的模块当场换颜色"
+  },
+  "brain.delta": {
+    "fields": {
+      "text": "str: 新到的一小段回答",
+      "agent_id": "str: 哪一家答的（档案 id；空＝默认那家）",
+      "turn_id": "str: 对应哪一问"
+    },
+    "desc": "回答一边生成一边交回（ACP 模式）；最后仍有完整的 brain.reply"
+  },
+  "brain.activity": {
+    "fields": {
+      "kind": "str: tool | thought",
+      "title": "str: 工具在做什么（thought 时为空）",
+      "status": "str: pending | in_progress | completed | failed",
+      "agent_id": "str: 哪一家答的（档案 id；空＝默认那家）",
+      "turn_id": "str: 对应哪一问"
+    },
+    "desc": "AI 正在用什么工具 / 在思考"
+  },
+  "brain.permission": {
+    "fields": {
+      "request_id": "str",
+      "title": "str: 要做的操作",
+      "options": "list: [{id, name, kind}]，kind 如 allow_once / reject_once",
+      "agent_id": "str: 哪一家答的（档案 id；空＝默认那家）",
+      "turn_id": "str: 对应哪一问"
+    },
+    "desc": "AI 要做一件需要你同意的事，等 ui.permission_answer"
+  },
+  "ui.permission_answer": {
+    "fields": {
+      "request_id": "str",
+      "option_id": "str: 选了哪个；空＝拒绝"
+    },
+    "desc": "用户对权限请求的决定"
+  },
+  "brain.stop": {
+    "fields": {},
+    "desc": "用户点了停止：停掉这一轮回答"
+  },
+  "ui.open_chat": {
+    "fields": {
+      "image": "str: 带一张图（路径），没有就空",
+      "text": "str: 预填进输入框的文字，没有就空"
+    },
+    "desc": "打开对话窗口（双击桌宠、右键“问一句”、截图提问、往桌宠身上拖图片）"
+  },
+  "ui.chat_visible": {
+    "fields": {
+      "visible": "bool"
+    },
+    "desc": "对话窗口显示/隐藏：开着时桌宠旁边不再弹回答气泡"
+  },
+  "chat.switched": {
+    "fields": {
+      "history": "list: 这段对话里已有的消息 [{role: user|agent, text}]，新对话为空"
+    },
+    "desc": "对话窗口换了一段对话（新对话 / 回到旧对话）：大脑重开会话，有旧内容就补上前情"
+  },
+  "brain.agent": {
+    "fields": {
+      "label": "str: 卡片名 · 接法 · 模型，如 Claude · API · claude-opus-5-5",
+      "agent_id": "str: 哪一家答的（档案 id；空＝默认那家）",
+      "turn_id": "str: 对应哪一问"
+    },
+    "desc": "这一问由哪个 AI 来答（大脑开始答之前发）"
+  },
+  "ui.snip": {
+    "fields": {},
+    "desc": "框选截图提问（对话窗口左栏的小图标、Ctrl+Alt+Q）"
+  },
+  "ui.open_settings": {
+    "fields": {},
+    "desc": "打开设置窗口（对话窗口左栏的小图标）"
+  },
+  "app.quit": {
+    "fields": {},
+    "desc": "退出桌宠（对话窗口左栏的小图标）"
+  },
+  "agents.changed": {
+    "fields": {},
+    "desc": "AI 列表的名字、头像等变了（设置里保存、换了头像）：对话窗口左栏重画"
+  },
+  "ui.set_avatar": {
+    "fields": {
+      "agent_id": "str: 档案 id",
+      "choice": "str: 空＝首字母；char:角色名；file:用户选的图片路径"
+    },
+    "desc": "对话窗口左栏右键换头像（组装处交给设置模块存起来，存好后发 agents.changed）"
+  },
+  "ui.mute": {
+    "fields": {
+      "on": "bool: True＝静音"
+    },
+    "desc": "对话窗口的静音按钮：只是桌宠不念回答（不动系统音量），文字照常显示"
+  },
+  "speech.speaking": {
+    "fields": {
+      "agent_id": "str: 正在念哪一家的回答",
+      "turn_id": "str: 对应哪一问",
+      "on": "bool: True＝开始念这一段；False＝这一段念完/被打断",
+      "text": "str: 这一段开头念的那句话（同一问有好几格时，窗口按它找是哪一格）；on=False 时为空"
+    },
+    "desc": "朗读模块正在念哪一段：对话窗口把那一段标出来，用户看得出念的是谁的话"
+  },
+  "ui.set_voice": {
+    "fields": {
+      "agent_id": "str: 档案 id",
+      "voice": "str: 空=默认；b:<名字>=MOSS 自带声音；clone:<文件夹>=克隆的声音（旧的 k:<号> 按默认念）"
+    },
+    "desc": "对话窗口左栏右键换这一家的声音（组装处交给设置模块存）"
+  },
+  "ui.replay": {
+    "fields": {
+      "agent_id": "str: 哪一家的回复",
+      "turn_id": "str: 对应哪一问",
+      "text": "str: 要重读的这条回复全文"
+    },
+    "desc": "对话窗口某条回复的“重读”按钮：朗读员先停掉正在念的，再用这家的声音念这一条"
+  },
+  "speech.preview": {
+    "fields": {
+      "voice": "str: 要试听的声音代号"
+    },
+    "desc": "换声音时念一句试听（先停掉正在念的）"
+  },
+  "ui.clone_voice": {
+    "fields": {
+      "agent_id": "str: 从哪一家的声音菜单打开的（保存后就给这一家换上）；空＝只克隆不换"
+    },
+    "desc": "打开克隆声音的小窗口（组装处打开 speech.clone）"
+  },
+  "voices.changed": {
+    "fields": {},
+    "desc": "克隆了新声音：声音菜单下次打开时重新列"
+  },
+  "ui.ptt": {
+    "fields": {
+      "down": "bool: True＝按下按住说话的快捷键；False＝松开"
+    },
+    "desc": "按住说话：按下开始录音，松开停下、转文字、直接发出去（对话窗口处理）"
+  },
+  "ui.list_models": {
+    "fields": {
+      "agent_id": "str: 档案 id"
+    },
+    "desc": "右键菜单要列这家能换的模型：大脑去问（ACP 问它自己，API 问服务商），回 brain.models"
+  },
+  "brain.models": {
+    "fields": {
+      "agent_id": "str: 档案 id",
+      "options": "list: [{id, name, category(model/thought_level), current, choices:[[值, 名字]]}]；普通命令行接法是空的"
+    },
+    "desc": "这家能换的模型 / 思考深度"
+  },
+  "ui.set_model": {
+    "fields": {
+      "agent_id": "str: 档案 id",
+      "config_id": "str: 选项 id（API 接法是 model）",
+      "value": "str: 选的值"
+    },
+    "desc": "右键菜单换模型：设置存到档案，大脑当场换（ACP）"
+  },
+  "ui.text_scale": {
+    "fields": {
+      "scale": "float: 文字大小倍数 0.8–2.5"
+    },
+    "desc": "调文字大小（对话窗口 A−/A+、设置“外观”页）：组装处存设置、改主题倍数，再发 ui.theme_changed 让所有窗口重画"
+  },
+  "ui.egg": {
+    "fields": {
+      "reason": "str: click（连点三下）"
+    },
+    "desc": "用户连点桌宠三下：组装处挑一段当前角色的彩蛋片子放"
+  },
+  "avatar.play_clip": {
+    "fields": {
+      "path": "str: 片子文件"
+    },
+    "desc": "放一段视频彩蛋（display 在桌宠旁边开小窗放，放完自己关）（彩蛋一律不出声，2026-12-12 用户定）"
+  },
+  "avatar.act": {
+    "fields": {
+      "name": "str: tilt 歪头 / look 张望 / sway 摇摆 / stretch 伸懒腰 / yawn 打哈欠 / wave 招手 / tap 点脚"
+    },
+    "desc": "让桌宠做一个小动作（平时发呆时它自己随机做；“状态试看”菜单里也能点）"
+  },
+  "speech.problem": {
+    "fields": {
+      "text": "str"
+    },
+    "desc": "朗读出了问题（如克隆的声音用不了，这句没念）：在气泡里告诉用户"
+  },
+  "ui.import_skin": {
+    "fields": {},
+    "desc": "角色菜单里的“导入形象…”：组装处让用户选 See-through 的 PSD 或 zip，在后台交 avatar.import_skin 导入，成功后换成新形象（2026-12-12）"
+  }
+}

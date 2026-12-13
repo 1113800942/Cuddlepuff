@@ -1,0 +1,160 @@
+{
+  "format": "anime25d-settings",
+  "version": 2,
+  "app": "Anime2.5DRig 2.0.0",
+  "modelId": "cuddlepuff-grok_niang",
+  "modelName": "model.psd",
+  "params": {
+    "angleX": 0,
+    "angleY": 0,
+    "angleZ": 0,
+    "eyeOpenL": 1,
+    "eyeOpenR": 1,
+    "eyeX": 0,
+    "eyeY": 0,
+    "brow": 0,
+    "mouthOpen": 0,
+    "mouthForm": 0,
+    "mouthCY": 0,
+    "body": 0,
+    "physAmp": 2,
+    "soft": 2,
+    "browAngL": 0,
+    "browAngR": 0,
+    "browAngSym": 0,
+    "bangL": 0,
+    "bangC": 0,
+    "bangR": 0,
+    "armY": 0,
+    "armPos": 0,
+    "bust": 2.5,
+    "bustY": 1,
+    "irisScale": 1,
+    "mouthEase": 0.72,
+    "eyeEase": 0.3,
+    "fhAmp": 2,
+    "fhSoft": 0.4,
+    "eyeCY": 0,
+    "eyeCAng": 0,
+    "mouthCAng": 0,
+    "eyeScaleL": 1,
+    "eyeScaleR": 1,
+    "mouthScale": 1,
+    "accAmp": 1
+  },
+  "preset": null,
+  "auto": {
+    "idle": true,
+    "blink": true,
+    "rand": true,
+    "talk": false,
+    "mouse": false,
+    "phys": true
+  },
+  "background": "checker",
+  "layers": [
+    {
+      "id": "0:back hair",
+      "visible": true,
+      "opacity": 1,
+      "depth": 0.55
+    },
+    {
+      "id": "1:legwear",
+      "visible": true,
+      "opacity": 1,
+      "depth": 1.0
+    },
+    {
+      "id": "2:footwear",
+      "visible": true,
+      "opacity": 1,
+      "depth": 0.83
+    },
+    {
+      "id": "3:ears",
+      "visible": true,
+      "opacity": 1,
+      "depth": 0.96
+    },
+    {
+      "id": "4:handwear",
+      "visible": true,
+      "opacity": 1,
+      "depth": 0.86
+    },
+    {
+      "id": "5:neck",
+      "visible": true,
+      "opacity": 1,
+      "depth": 0.95
+    },
+    {
+      "id": "6:bottomwear",
+      "visible": true,
+      "opacity": 1,
+      "depth": 0.88
+    },
+    {
+      "id": "7:topwear",
+      "visible": true,
+      "opacity": 1,
+      "depth": 0.9
+    },
+    {
+      "id": "8:face",
+      "visible": true,
+      "opacity": 1,
+      "depth": 1
+    },
+    {
+      "id": "9:mouth",
+      "visible": true,
+      "opacity": 1,
+      "depth": 1.0
+    },
+    {
+      "id": "10:earwear",
+      "visible": true,
+      "opacity": 1,
+      "depth": 0.97
+    },
+    {
+      "id": "11:eyewhite",
+      "visible": true,
+      "opacity": 1,
+      "depth": 1.0
+    },
+    {
+      "id": "12:irides",
+      "visible": true,
+      "opacity": 1,
+      "depth": 1.0
+    },
+    {
+      "id": "13:eyebrow",
+      "visible": true,
+      "opacity": 1,
+      "depth": 1.0
+    },
+    {
+      "id": "14:eyelash",
+      "visible": true,
+      "opacity": 1,
+      "depth": 1.0
+    },
+    {
+      "id": "15:front hair",
+      "visible": true,
+      "opacity": 1,
+      "depth": 1.28
+    },
+    {
+      "id": "16:headwear",
+      "visible": true,
+      "opacity": 1,
+      "depth": 1.2
+    }
+  ],
+  "anchors": {}
+}
