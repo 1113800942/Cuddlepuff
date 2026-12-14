@@ -79,3 +79,5 @@ Cuddlepuff 可以免费使用，在家在公司都行，也可以注明作者后
 
 作者：[YJ AI studio](https://www.youtube.com/channel/UC1H4UDuSqD6M7BqLUlVy9lA)，
 也是 [H3MD 导演台](https://github.com/1113800942/comfy-h3md-director) 的作者。
+
+觉得好用的话，可以在 [Ko-fi 请我喝杯咖啡](https://ko-fi.com/yj0942) ☕，支持后续开发。

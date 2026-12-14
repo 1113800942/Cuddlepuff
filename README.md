@@ -93,3 +93,5 @@ License 1.1, `assets/fonts`) and the npm packages in `agents/`.
 
 Made by [YJ AI studio](https://www.youtube.com/channel/UC1H4UDuSqD6M7BqLUlVy9lA),
 also the author of [H3MD Director](https://github.com/1113800942/comfy-h3md-director).
+
+If Cuddlepuff is useful to you, you can [buy me a coffee on Ko-fi](https://ko-fi.com/yj0942) ☕ — it supports further development.
