@@ -421,3 +421,48 @@ def test_comfy_error_explained_by_ticked_ais_quietly_or_offered(tmp_path):
     w.input.clear(); w.toggle("b")
     bus.publish("task.error", source="comfy", message="boom2", log_tail="trace")
     assert asks == [(["b"], False)], "ticked AI is asked, and its answer is not read aloud"
+
+
+def test_long_unbroken_text_never_needs_sideways_scroll(tmp_path):
+    """2026-12-14 用户：回复里有长路径、长网址时要强制换行，不用拖横向滑块；写的过程中和写完后都一样，文字不许被切掉。"""
+    import time
+    from cuddlepuff import bus
+    from cuddlepuff.chat.textview import WrapText
+    app = _app(); bus.reset(); w = _mk(tmp_path); w.resize(540, 660); w.show()
+    def pump():
+        end = time.time() + 0.3
+        while time.time() < end:
+            app.processEvents()
+    long = "D:\\" + "very_long_folder_name" * 9 + ".zip"
+    text = f"路径 {long}\n\n- https://example.com/{'a1' * 120}\n\n| a | b |\n|---|---|\n| {long} | x |\n\n```\n{long}\n```\n完"
+    def check():
+        pump()
+        assert w.area.horizontalScrollBar().maximum() == 0
+        for lb in w.area.findChildren(WrapText):
+            if lb.isVisible():
+                assert lb.document().size().width() <= lb.viewport().width() + 1
+                assert lb.document().size().height() <= lb.viewport().height() + 1
+    w.input.setPlainText(long); w.send()
+    bus.publish("brain.delta", text=text, agent_id="", turn_id=""); check()
+    bus.publish("brain.activity", kind="tool", title=long, status="in_progress", agent_id="", turn_id=""); check()
+    bus.publish("brain.permission", request_id="1", title=long, options=[], agent_id="", turn_id=""); check()
+    bus.publish("brain.reply", text=text, ok=True, login_cmd="", agent_id="", turn_id=""); check()
+    w.resize(900, 700); check(); w.resize(540, 660); check()
+    w.close()
+
+
+def test_input_box_grows_and_shrinks(tmp_path):
+    """2026-12-14 用户：输入框太矮。空着就有 4 行高，字多了自动长高，到窗口四成为止，清空后缩回。"""
+    from cuddlepuff import bus
+    app = _app(); bus.reset(); w = _mk(tmp_path); w.resize(700, 900); w.show(); app.processEvents()
+    line = w.input.fontMetrics().lineSpacing(); low = w.input.height()
+    assert w.input.viewport().height() >= 4 * line
+    w.input.setPlainText("\n".join("行" for _ in range(8))); app.processEvents()
+    assert w.input.height() > low and w.input.verticalScrollBar().maximum() == 0      # 8 行全看得到
+    w.input.setPlainText("长" * 400); app.processEvents()
+    assert w.input.height() > low                                                     # 自动换行的也算
+    w.input.setPlainText("\n".join("行" for _ in range(80))); app.processEvents()
+    assert w.input.height() <= w.height() * 0.4 + 1 and w.input.verticalScrollBar().maximum() > 0
+    w.input.clear(); app.processEvents()
+    assert w.input.height() == low
+    w.close()

@@ -212,12 +212,13 @@ def create(data_dir, recorder=None, agents=None, default_target=None, characters
     default_target = default_target or (lambda: "")
     from PySide6.QtCore import Qt, QTimer, QObject, Signal
     from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QScrollArea, QFrame,
-                                   QPlainTextEdit, QApplication, QMenu)
+                                   QApplication, QMenu)
     from PySide6.QtGui import QPixmap
+    from cuddlepuff.chat.textview import GrowingInput, WrapText
     folder = Path(data_dir) / "chats"
     paste_dir = Path(data_dir) / "pasted"
 
-    class Input(QPlainTextEdit):
+    class Input(GrowingInput):
         def keyPressEvent(self, e):
             # 通用做法：回车发送，Shift+回车换行（输入法正在选字时回车不会到这里）
             if e.key() in (Qt.Key_Return, Qt.Key_Enter) and not (e.modifiers() & Qt.ShiftModifier):
@@ -252,10 +253,10 @@ def create(data_dir, recorder=None, agents=None, default_target=None, characters
                 if not pm.isNull():
                     pic.setPixmap(pm.scaled(260, 140, Qt.KeepAspectRatio, Qt.SmoothTransformation)); v.addWidget(pic)
             self.parts = QVBoxLayout(); self.parts.setSpacing(6); v.addLayout(self.parts)
-            self.activity = QLabel(); self.activity.setObjectName("muted"); self.activity.setWordWrap(True)
+            self.activity = WrapText(name="muted")
             self.activity.hide(); v.addWidget(self.activity)
             self.perm = QWidget(); self.perm.hide(); pv = QVBoxLayout(self.perm); pv.setContentsMargins(0, 4, 0, 0)
-            self.perm_q = QLabel(); self.perm_q.setWordWrap(True); self.perm_q.setObjectName("h2"); pv.addWidget(self.perm_q)
+            self.perm_q = WrapText(name="h2"); pv.addWidget(self.perm_q)
             self.perm_row = QHBoxLayout(); pv.addLayout(self.perm_row); v.addWidget(self.perm)
             self.live = None
             self.refresh()
@@ -267,9 +268,7 @@ def create(data_dir, recorder=None, agents=None, default_target=None, characters
                     w.hide(); w.setParent(None); w.deleteLater()
 
         def _text_label(self, text):
-            lb = QLabel(); lb.setWordWrap(True); lb.setTextFormat(Qt.MarkdownText); lb.setText(text)
-            lb.setTextInteractionFlags(Qt.TextSelectableByMouse | Qt.LinksAccessibleByMouse); lb.setOpenExternalLinks(True)
-            return lb
+            return WrapText(text, markdown=True)
 
         def _file_buttons(self, path):
             """“打开”（系统默认程序）和“打开所在文件夹”（在资源管理器里选中它）。"""
@@ -290,7 +289,7 @@ def create(data_dir, recorder=None, agents=None, default_target=None, characters
             box = QWidget(); v = QVBoxLayout(box); v.setContentsMargins(0, 4, 0, 4); v.setSpacing(4)
             pm = QPixmap(path)
             if pm.isNull():                       # 文件不在了 / 打不开：只写一行路径
-                lb = QLabel(path); lb.setObjectName("muted"); lb.setWordWrap(True); v.addWidget(lb)
+                v.addWidget(WrapText(path, name="muted"))
             else:
                 btn = QPushButton(); btn.setObjectName("link"); btn.setCursor(Qt.PointingHandCursor)
                 thumb = pm.scaledToWidth(min(320, pm.width()), Qt.SmoothTransformation)
@@ -303,8 +302,7 @@ def create(data_dir, recorder=None, agents=None, default_target=None, characters
 
         def _file_row(self, path):
             box = QWidget(); v = QVBoxLayout(box); v.setContentsMargins(0, 4, 0, 4); v.setSpacing(4)
-            lb = QLabel("📄 " + path); lb.setWordWrap(True); lb.setObjectName("muted")   # i18n-ok 图标符号，不是文字
-            lb.setTextInteractionFlags(Qt.TextSelectableByMouse); v.addWidget(lb)
+            v.addWidget(WrapText("📄 " + path, name="muted"))   # i18n-ok 图标符号，不是文字
             v.addLayout(self._file_buttons(path))
             return box
 
@@ -313,8 +311,7 @@ def create(data_dir, recorder=None, agents=None, default_target=None, characters
             row = QHBoxLayout(); row.addStretch()
             cp = QPushButton(t("chat.copy_code")); cp.setObjectName("link")
             cp.clicked.connect(lambda: self.copy(code, cp, "chat.copy_code")); row.addWidget(cp); bv.addLayout(row)
-            lb = QLabel(code); lb.setTextFormat(Qt.PlainText); lb.setWordWrap(True)
-            lb.setObjectName("codetext"); lb.setTextInteractionFlags(Qt.TextSelectableByMouse); bv.addWidget(lb)   # 等宽字体见主题
+            bv.addWidget(WrapText(code, name="codetext"))   # 等宽字体见主题
             return box
 
         def refresh(self):
@@ -417,7 +414,7 @@ def create(data_dir, recorder=None, agents=None, default_target=None, characters
             bar = QFrame(); bar.setObjectName("inputbar"); row = QHBoxLayout(bar); row.setContentsMargins(8, 6, 8, 6)
             self.plus = QPushButton("+"); self.plus.setObjectName("round"); self.plus.setFixedSize(36, 36)
             self.plus.clicked.connect(self.pick_files); row.addWidget(self.plus, 0, Qt.AlignBottom)
-            self.input = Input(); self.input.setFixedHeight(64); row.addWidget(self.input, 1)
+            self.input = Input(); row.addWidget(self.input, 1)
             self.mic = QPushButton("🎤"); self.mic.setObjectName("round"); self.mic.setFixedSize(36, 36)
             self.mic.clicked.connect(self.toggle_mic); self.mic.setVisible(recorder is not None); row.addWidget(self.mic, 0, Qt.AlignBottom)
             self.stop_btn = QPushButton(); self.stop_btn.setObjectName("soft"); self.stop_btn.setEnabled(False)
@@ -454,7 +451,7 @@ def create(data_dir, recorder=None, agents=None, default_target=None, characters
             self.title.setText(self.title.fontMetrics().elidedText(full, Qt.ElideRight, max(80, self.title.width() - 4)))
 
         def resizeEvent(self, e):
-            super().resizeEvent(e); self.set_title()
+            super().resizeEvent(e); self.set_title(); self.input.fit()
             if self.isVisible(): self._geom_timer.start()
 
         def moveEvent(self, e):

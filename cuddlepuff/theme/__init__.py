@@ -149,7 +149,10 @@ QFrame#inputbar{{background:{c['field']};border:2px solid {c['line']};border-rad
 QFrame#inputbar QPlainTextEdit{{border:none;background:transparent;padding:4px}}
 QPushButton#round{{background:{c['chip']};border:none;border-radius:18px;font-size:16px;font-weight:800}}
 QPushButton#round:hover{{background:{c['line']}}}
-QLabel#codetext{{font-family:Consolas,"Cascadia Mono","Courier New",monospace;font-size:12px}}
+QTextBrowser{{border:none;background:transparent;padding:0}}
+QTextBrowser#muted{{color:{c['muted']};font-size:12px}}
+QTextBrowser#h2{{font-size:15px;font-weight:800}}
+QTextBrowser#codetext{{font-family:Consolas,"Cascadia Mono","Courier New",monospace;font-size:12px}}
 QFrame#code{{background:{c['field']};border:2px solid {c['line']};border-radius:10px}}
 QFrame#msg_agent{{background:{c['card']};border-radius:16px;margin-right:20px}}
 QFrame#msg_agent[reading="true"]{{background:{c['accent_soft']};border:3px solid {c['accent']}}}
