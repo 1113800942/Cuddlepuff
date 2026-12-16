@@ -60,11 +60,11 @@ def test_open_chat_event_and_bubble_quiet(tmp_path):
     bus.publish("ui.open_chat", image="", text="预填")
     app.processEvents()
     assert w.isVisible() and w.input.toPlainText() == "预填"
-    bus.publish("brain.ask", text="q", image="", targets=[], turn_id="", speak=True)
+    bus.publish("brain.ask", text="q", image="", targets=[], turn_id="", speak=True, mode="work", lead="")
     bus.publish("brain.reply", text="答", ok=True, login_cmd="", agent_id="", turn_id="")
     assert not b.isVisible()                    # 窗口开着：气泡不弹
     w.hide(); app.processEvents()
-    bus.publish("brain.ask", text="q2", image="", targets=[], turn_id="", speak=True)
+    bus.publish("brain.ask", text="q2", image="", targets=[], turn_id="", speak=True, mode="work", lead="")
     bus.publish("brain.reply", text="答2", ok=True, login_cmd="", agent_id="", turn_id="")
     assert b.isVisible()                        # 窗口关了：还是用气泡
 
@@ -147,7 +147,7 @@ def test_brain_recap_after_switch():
     got, done = [], threading.Event()
     brain.start(lambda: s, lambda e, p: (got.append(p), done.set()) if e == "brain.reply" else None)
     bus.publish("chat.switched", history=[{"role": "user", "text": "很久以前的问题"}, {"role": "agent", "text": "答"}])
-    bus.publish("brain.ask", text="hi", image="", targets=[], turn_id="", speak=True)
+    bus.publish("brain.ask", text="hi", image="", targets=[], turn_id="", speak=True, mode="work", lead="")
     assert done.wait(20)
     assert int(got[0]["text"]) > 10           # 前面补上了前情，不只是 "hi"
 
@@ -177,6 +177,7 @@ def test_rail_ticks_and_group_routing(tmp_path):
     assert w.targets() == ["g"] and "Grok" in w.input.placeholderText()
     w.toggle("c")
     assert w.targets() == ["g", "c"] and w.pill.text() == "Grok · Claude"
+    w.choose_lead = lambda: (w.set_lead("g"), "g")[1]
     w.input.setPlainText("大家说说"); w.send()
     tg, tid = asks[-1]
     assert tg == ["g", "c"]
@@ -194,6 +195,39 @@ def test_rail_ticks_and_group_routing(tmp_path):
     assert w.targets() == ["c"] and "Claude" in w.input.placeholderText()
     bus.reset(); w2 = chat.create(tmp_path, agents=lambda: ags, default_target=lambda: "g")
     assert w2.targets() == ["c"]                    # 每段对话记住勾了谁
+
+
+def test_group_mode_by_words_lead_asked_and_problem_mark(tmp_path):
+    """群聊（2026-12-15）：状态栏只显示不能点；靠话切模式；没领头先问；额度用完头像标红。"""
+    from cuddlepuff import bus, chat
+    _app(); bus.reset()
+    ags = [{"id": "g", "name": "Grok", "label": "Grok"}, {"id": "c", "name": "Claude", "label": "Claude"}]
+    w = chat.create(tmp_path, agents=lambda: ags, default_target=lambda: "g")
+    asks = []
+    bus.subscribe("brain.ask", lambda text, image, targets, turn_id, speak, mode, lead: asks.append((text, mode, lead)))
+    assert w.mode_lbl.isHidden()                         # 单聊没有状态栏
+    w.toggle("c")
+    assert not w.mode_lbl.isHidden() and w.lead() == "" and w.mode_lbl.text() == "执行中"
+    w.choose_lead = lambda: ""                           # 没选领头：不发
+    w.input.setPlainText("干活"); w.send()
+    assert asks == []
+    w.choose_lead = lambda: (w.set_lead("c"), "c")[1]
+    w.send()
+    assert asks[-1] == ("干活", "work", "c") and "★Claude" in w.pill.text()
+    w.input.setPlainText("这个方案大家说说看"); w.send()
+    assert asks[-1][1:] == ("discuss", "c") and w.mode_lbl.text() == "讨论中"
+    w.input.setPlainText("好，就按这个做"); w.send()
+    assert asks[-1][1:] == ("work", "c") and w.mode_lbl.text() == "执行中"
+    tid = "x1"
+    bus.publish("brain.agent", label="Grok", agent_id="g", turn_id=tid)
+    bus.publish("brain.reply", text="Error 429: usage limit reached", ok=False, login_cmd="", agent_id="g", turn_id=tid)
+    assert w.problems.get("g") == "quota"
+    bus.publish("brain.agent", label="Grok", agent_id="g", turn_id="x2")
+    bus.publish("brain.reply", text="好了", ok=True, login_cmd="", agent_id="g", turn_id="x2")
+    assert "g" not in w.problems
+    assert chat.problem_of("connect ECONNREFUSED 127.0.0.1:8081") == "offline" and chat.problem_of("别的错") == ""
+    bus.reset(); w2 = chat.create(tmp_path, agents=lambda: ags, default_target=lambda: "g")
+    assert w2.mode() == "work" and w2.lead() == "c"      # 跟着这段对话记住
 
 
 def test_font_size_is_global_and_mute_remembered(tmp_path):
@@ -409,7 +443,7 @@ def test_comfy_error_explained_by_ticked_ais_quietly_or_offered(tmp_path):
     from cuddlepuff import bus, chat, display
     QApplication.instance() or QApplication([]); bus.reset()
     asks, offers = [], []
-    bus.subscribe("brain.ask", lambda text, image, targets, turn_id, speak: asks.append((targets, speak)))
+    bus.subscribe("brain.ask", lambda text, image, targets, turn_id, speak, **_: asks.append((targets, speak)))
     bus.subscribe("ui.explain_offer", lambda text: offers.append(text))
     w = chat.create(tmp_path, agents=lambda: [{"id": "a", "name": "A", "label": "A"}, {"id": "b", "name": "B", "label": "B"}])
     b = display.create(anchor=lambda: QRect(500, 500, 100, 100), get_settings=lambda: {"comfy": {"explain_errors": True}})

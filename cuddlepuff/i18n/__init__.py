@@ -55,6 +55,16 @@ def current():
     return _lang or set_language("auto")
 
 
+def all_values(key):
+    """这个键在每种语言里的写法（去重）：认 AI 回复里的固定标记用（不管 AI 用哪种语言写）。"""
+    out = []
+    for code in available():
+        s = _table(code).get(key)
+        if s and s not in out:
+            out.append(s)
+    return out
+
+
 def t(key, **kw):
     """取当前语言的文字；当前语言没有就用英文；英文也没有就返回键名（质检会查出来）。"""
     s = _table(current()).get(key)

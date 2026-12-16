@@ -203,7 +203,23 @@ def split_code(text):
     return [p for p in parts if p[1].strip()] or [("text", text)]
 
 
-def create(data_dir, recorder=None, agents=None, default_target=None, characters=(), avatar_choices=None, voice_choices=None):   # i18n-fresh：窗口里的文字换语言时由 _retranslate 当场换
+_QUOTA = ("429", "rate limit", "rate_limit", "quota", "usage limit", "insufficient", "credit balance",
+          "exceeded", "too many requests", "余额", "额度", "用量")   # i18n-ok 认错误信息，不是界面文字
+_OFFLINE = ("connection refused", "econnrefused", "timed out", "timeout", "could not connect", "failed to connect",
+            "name or service not known", "getaddrinfo", "network is unreachable", "连接")   # i18n-ok 同上
+
+
+def problem_of(text):
+    """AI 回的出错信息里认两类：额度用完 / 太频繁（quota），连不上（offline）；认不出返回空。"""
+    low = (text or "").lower()
+    if any(k in low for k in _QUOTA):
+        return "quota"
+    if any(k in low for k in _OFFLINE):
+        return "offline"
+    return ""
+
+
+def create(data_dir, recorder=None, agents=None, default_target=None, characters=(), avatar_choices=None, voice_choices=None, skill_lib=None):   # i18n-fresh：窗口里的文字换语言时由 _retranslate 当场换
     """agents() 返回能用的 AI [{id, name, label}]；default_target() 返回新对话默认勾谁（档案 id）；
     characters：[(语言文件里的名字键, 角色文件夹名)]。chat 不认识设置模块，都由组装处传进来。"""
     agents = agents or (lambda: [])
@@ -214,7 +230,8 @@ def create(data_dir, recorder=None, agents=None, default_target=None, characters
     from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QScrollArea, QFrame,
                                    QApplication, QMenu)
     from PySide6.QtGui import QPixmap
-    from cuddlepuff.chat.textview import GrowingInput, WrapText
+    from cuddlepuff.chat.ring import Ring
+    from cuddlepuff.chat.textview import GrowingInput, ScrollBox, WrapText
     folder = Path(data_dir) / "chats"
     paste_dir = Path(data_dir) / "pasted"
 
@@ -359,9 +376,11 @@ def create(data_dir, recorder=None, agents=None, default_target=None, characters
             self._geom_timer = QTimer(self); self._geom_timer.setSingleShot(True); self._geom_timer.setInterval(600)
             self._geom_timer.timeout.connect(self.save_geom)
             self.setAcceptDrops(True)
+            self.memory = {}; self.rings = {}      # 记忆进度：agent_id -> 百分比；agent_id -> (圈, 头像按钮, 提示)
             self.live = {}                 # 正在回答的那几条：(agent_id, turn_id) -> Message
             self.frames = {}               # 这次打开后各家各问的那几格（群聊几轮同一问会有好几格）：(agent_id, turn_id) -> [Message]
             self.lit = {}                  # 正在念、亮着的那一格：(agent_id, turn_id) -> Message
+            self.problems = {}             # 出过问题的 AI：agent_id -> "quota" / "offline"（下次答好了就清掉）
             self.models = {}               # 各家能换的模型 / 思考深度（大脑问来的）：agent_id -> [选项]
             self.busy = False
             self.image = ""; self.files = []
@@ -383,7 +402,9 @@ def create(data_dir, recorder=None, agents=None, default_target=None, characters
             self.list_btn = QPushButton(); self.list_btn.setObjectName("small"); self.list_btn.clicked.connect(self.show_list)
             head.addWidget(self.list_btn)
             self.title = QLabel(); self.title.setObjectName("h2"); self.title.setMinimumWidth(60); head.addWidget(self.title, 1)
-            self.pill = QLabel(); self.pill.setObjectName("pill"); head.addWidget(self.pill)      # 正在跟谁聊
+            self.pill = QLabel(); self.pill.setObjectName("pill"); head.addWidget(self.pill)
+            # 群聊模式状态栏（2026-12-15 用户定）：只显示“讨论中 / 执行中”，不能点；靠用户说的话切换（见 send）。按对话记住。
+            self.mode_lbl = QLabel(); self.mode_lbl.setObjectName("pill"); head.addWidget(self.mode_lbl)      # 正在跟谁聊
             self.new_btn = QPushButton(); self.new_btn.setObjectName("small"); self.new_btn.clicked.connect(self.new_chat)
             head.addWidget(self.new_btn)
             self.smaller = QPushButton(); self.smaller.setObjectName("small"); self.smaller.clicked.connect(lambda: self.zoom_by(-1))
@@ -392,6 +413,8 @@ def create(data_dir, recorder=None, agents=None, default_target=None, characters
             self.mute = QPushButton(); self.mute.setCheckable(True); self.mute.setObjectName("small")   # 只是桌宠不出声
             self.mute.setChecked(bool(self.ui.get("muted")))
             self.mute.toggled.connect(self.set_muted); head.addWidget(self.mute)
+            self.skills_btn = QPushButton(); self.skills_btn.setObjectName("small")   # 技能库（2026-12-15 用户）：勾选所有对话共用
+            self.skills_btn.clicked.connect(self.show_skills); self.skills_btn.setVisible(skill_lib is not None); head.addWidget(self.skills_btn)
             self.about = QPushButton(); self.about.setObjectName("small")
             self.about.clicked.connect(self.show_about); head.addWidget(self.about); v.addLayout(head)
             self.area = QScrollArea(); self.area.setWidgetResizable(True); self.area.setFrameShape(QFrame.NoFrame)
@@ -402,7 +425,7 @@ def create(data_dir, recorder=None, agents=None, default_target=None, characters
             sb = self.area.verticalScrollBar()
             sb.valueChanged.connect(lambda v: setattr(self, "follow", v >= sb.maximum() - 40))
             sb.rangeChanged.connect(lambda lo, hi: sb.setValue(hi) if self.follow else None)
-            box = QWidget(); self.list = QVBoxLayout(box); self.list.setSpacing(8); self.list.addStretch()
+            box = ScrollBox(); self.list = QVBoxLayout(box); self.list.setSpacing(8); self.list.addStretch()   # 不留底下的空白（见 ScrollBox）
             self.area.setWidget(box); v.addWidget(self.area, 1)
             self.pic_row = QHBoxLayout(); self.pic = QLabel(); self.files_lbl = QLabel(); self.files_lbl.setObjectName("muted")
             self.files_lbl.setWordWrap(True)
@@ -465,6 +488,9 @@ def create(data_dir, recorder=None, agents=None, default_target=None, characters
         def _retranslate(self, *_, **__):
             self.setWindowTitle(t("chat.title")); self.set_title()
             self.about.setText(t("chat.about"))
+            self.skills_btn.setText(t("skills.button"))
+            self.mode_lbl.setText(t("chat.mode_discuss") if self.mode() == "discuss" else t("chat.mode_work"))
+            self.mode_lbl.setToolTip(t("chat.mode_tip"))
             self.mute.setText(t("chat.speak_off") if self.mute.isChecked() else t("chat.speak_on"))
             self.mute.setToolTip(t("chat.speak_tip"))
             self.smaller.setText(t("chat.font_smaller")); self.smaller.setToolTip(t("chat.font_tip"))
@@ -501,6 +527,10 @@ def create(data_dir, recorder=None, agents=None, default_target=None, characters
             self.ui["muted"] = on; save_ui(data_dir, self.ui)
             bus.publish("ui.mute", on=on); self._retranslate()
 
+        def show_skills(self):
+            from cuddlepuff.chat import skills_ui
+            skills_ui.build_pick(self, skill_lib).exec()
+
         def show_about(self):
             from cuddlepuff.chat import about
             about.open_dialog(self)
@@ -514,6 +544,44 @@ def create(data_dir, recorder=None, agents=None, default_target=None, characters
                 tg = [d] if d in ids else []
             return tg
 
+        def mode(self):
+            return "discuss" if self.conv.get("mode") == "discuss" else "work"
+
+        def lead(self):
+            ld = self.conv.get("lead", "")
+            return ld if ld in self.targets() else ""     # 群聊开头要用户自己选（不同用户订阅的 AI 不同）
+
+        def set_mode(self, mode):
+            self.conv["mode"] = mode
+            self.save(); self._retranslate(); self.refresh_rail()
+
+        def mode_from_words(self, text):
+            """按用户的话切模式：说了“讨论一下”之类切讨论，说了“就按这个做”之类切执行；两种都有，看谁在后面。"""
+            low = text.lower()
+            def last(words):
+                return max((low.rfind(w.lower()) for w in words.split("|") if w), default=-1)
+            d, w = last(t("chat.discuss_words")), last(t("chat.work_words"))
+            if d < 0 and w < 0:
+                return self.mode()
+            return "discuss" if d > w else "work"
+
+        def set_lead(self, aid):
+            self.conv["lead"] = aid
+            self.save(); self.refresh_rail()
+
+        def choose_lead(self):
+            """群聊还没选领头：弹个小菜单问一句，选了就记在这段对话里。"""
+            tg = self.targets(); names = {a["id"]: a["name"] for a in agents() if a["id"] in tg}
+            m = QMenu(self); m.setStyleSheet(self.qss())
+            m.addAction(t("chat.pick_lead")).setEnabled(False)
+            picked = {}
+            for aid in tg:
+                m.addAction(names.get(aid, aid), lambda a=aid: picked.setdefault("id", a))
+            m.exec(self.send_btn.mapToGlobal(self.send_btn.rect().topLeft()))
+            if picked.get("id"):
+                self.set_lead(picked["id"])
+            return picked.get("id", "")
+
         def toggle(self, aid):
             tg = self.targets()
             tg = [x for x in tg if x != aid] if aid in tg else tg + [aid]
@@ -525,7 +593,8 @@ def create(data_dir, recorder=None, agents=None, default_target=None, characters
                 w = self.avatars.takeAt(0).widget()
                 if w is not None:
                     w.hide(); w.setParent(None); w.deleteLater()
-            tg = self.targets(); lst = agents()
+            self.rings = {}
+            tg = self.targets(); lst = agents(); lead = self.lead()
             for a in lst:
                 b = QPushButton((a["name"] or "?")[:1].upper()); b.setObjectName("avatar"); b.setCheckable(True)
                 b.setFixedSize(52, 52); b.setChecked(a["id"] in tg)
@@ -534,28 +603,54 @@ def create(data_dir, recorder=None, agents=None, default_target=None, characters
                     b.setText(""); b.setIcon(pm); b.setIconSize(pm.size())
                 b.setContextMenuPolicy(Qt.CustomContextMenu)    # 右键：换头像
                 b.customContextMenuRequested.connect(lambda _pos, i=a["id"], btn=b: self.avatar_menu(i, btn))
-                b.setToolTip(a["label"] + "\n" + t("chat.tick_hint"))
+                prob = self.problems.get(a["id"], "")        # 额度用完 / 连不上：头像标红，提醒换人，不自动换
+                tip = a["label"] + "\n" + (t(f"chat.problem_{prob}") if prob else t("chat.tick_hint"))
+                b.setToolTip(tip)
+                if a.get("local"):                           # 本地模型（Strata）：外圈是记忆进度；勾没勾看右下角的小勾
+                    b.setProperty("ring", True)
+                    self.rings[a["id"]] = (Ring(b), b, tip)
+                    self.show_memory(a["id"])
                 b.clicked.connect(lambda _=False, i=a["id"]: self.toggle(i))
                 tick = QLabel("✓", b); tick.setObjectName("tick"); tick.setAlignment(Qt.AlignCenter)
                 tick.setGeometry(32, 32, 20, 20); tick.setVisible(a["id"] in tg)
                 tick.setAttribute(Qt.WA_TransparentForMouseEvents)
+                if prob:
+                    bad = QLabel("!", b); bad.setObjectName("tick"); bad.setAlignment(Qt.AlignCenter)
+                    bad.setGeometry(0, 0, 20, 20); bad.setStyleSheet("background:#d33;color:white;border-radius:10px;")
+                    bad.setAttribute(Qt.WA_TransparentForMouseEvents)
                 self.avatars.addWidget(b, 0, Qt.AlignHCenter)
-                nm = QLabel(a["name"]); nm.setObjectName("avatarname"); nm.setAlignment(Qt.AlignCenter)   # 头像下写名字：
-                nm.setFixedWidth(64)                                                                     # 同一个字母开头的也分得清
-                nm.setText(nm.fontMetrics().elidedText(a["name"], Qt.ElideRight, 62))
+                shown = ("★" + a["name"]) if (len(tg) > 1 and a["id"] == lead) else a["name"]   # 领头带 ★
+                nm = QLabel(shown); nm.setObjectName("avatarname"); nm.setAlignment(Qt.AlignCenter)
+                nm.setFixedWidth(64)
+                nm.setText(nm.fontMetrics().elidedText(shown, Qt.ElideRight, 62))
                 self.avatars.addWidget(nm, 0, Qt.AlignHCenter)
             if not lst:
                 b = QPushButton("!"); b.setObjectName("avatar"); b.setFixedSize(52, 52); b.setToolTip(t("chat.no_agents"))
                 b.clicked.connect(lambda: bus.publish("ui.open_settings")); self.avatars.addWidget(b, 0, Qt.AlignHCenter)
             names = [a["name"] for a in lst if a["id"] in tg]
-            self.pill.setText(" · ".join(names)); self.pill.setVisible(bool(names))
+            group = len(names) > 1
+            self.pill.setText(" · ".join(("★" + a["name"]) if (group and a["id"] == lead) else a["name"]
+                                         for a in lst if a["id"] in tg)); self.pill.setVisible(bool(names))
+            self.mode_lbl.setVisible(group)
             if not names:
                 ph = t("chat.no_agents") if not lst else t("chat.pick_someone")
             elif len(names) == 1:
                 ph = t("chat.to_one", name=names[0])
+            elif self.mode() == "discuss":
+                ph = t("chat.to_discuss", names=", ".join(names))
+            elif not lead:
+                ph = t("chat.pick_lead")
             else:
-                ph = t("chat.to_group", names=", ".join(names))
+                ph = t("chat.to_lead", name=next((a["name"] for a in lst if a["id"] == lead), names[0]))
             self.input.setPlaceholderText(ph)
+
+        def on_memory(self, agent_id, percent, **_):
+            self.memory[agent_id] = percent; self.show_memory(agent_id)
+
+        def show_memory(self, aid):
+            if aid in self.rings:
+                ring, btn, tip = self.rings[aid]; n = self.memory.get(aid, 0)
+                ring.set(n); btn.setToolTip(tip + "\n" + t("memory.percent", n=n))
 
         def avatar_menu(self, aid, btn):
             m = QMenu(self); m.setStyleSheet(self.qss())
@@ -571,6 +666,14 @@ def create(data_dir, recorder=None, agents=None, default_target=None, characters
                 if f:
                     bus.publish("ui.set_avatar", agent_id=aid, choice="file:" + f)
             m.addAction(t("avatar.pick"), from_file)
+            if aid in self.targets() and len(self.targets()) > 1 and aid != self.lead():   # 群聊里可以换领头
+                m.addSeparator()
+                m.addAction(t("chat.set_lead"), lambda: self.set_lead(aid))
+            if next((a.get("local") for a in agents() if a["id"] == aid), False):   # 本地模型：让它把显存腾出来给 ComfyUI（2026-12-15 用户）
+                m.addSeparator()
+                m.addAction(t("vram.free"), lambda: bus.publish("ui.free_vram", agent_id=aid))
+            m.addSeparator()                                  # 只清这一家的记忆，别家和聊天记录不动（2026-12-16 用户）
+            m.addAction(t("memory.clear"), lambda: bus.publish("ui.clear_memory", agent_id=aid))
             self.model_menu(m, aid)
             choices = voice_choices()
             if choices:                               # 声音：选了就念一句试听
@@ -663,7 +766,8 @@ def create(data_dir, recorder=None, agents=None, default_target=None, characters
 
         def tell_brain(self):
             """把这段对话的记录交给大脑（换对话时、桌宠刚打开时）：AI 们接着这段聊，不会忘了前面定的事。"""
-            hist = [{"role": m["role"], "text": m.get("text", ""), "agent": m.get("agent", ""), "agent_id": m.get("agent_id", "")}
+            hist = [{"role": m["role"], "text": m.get("text", ""), "agent": m.get("agent", ""), "agent_id": m.get("agent_id", ""),
+                     "time": m.get("time"), "tools": m.get("tools") or []}   # 时间、动作：交接卡和补给新 AI 的记录里要带（2026-12-15）
                     for m in self.conv["messages"] if not m.get("error") and m.get("text")]
             bus.publish("chat.switched", history=hist)
 
@@ -793,7 +897,8 @@ def create(data_dir, recorder=None, agents=None, default_target=None, characters
             tg = self.targets()
             if not tg:
                 bus.publish("ui.explain_offer", text=text); return
-            bus.publish("brain.ask", text=text, image="", targets=tg, turn_id=f"explain-{time.time():.3f}", speak=False)
+            bus.publish("brain.ask", text=text, image="", targets=tg, turn_id=f"explain-{time.time():.3f}", speak=False,
+                        mode="work", lead=self.lead())          # 报错分析：群聊时只让领头看
 
         def on_ask(self, text, image, targets=None, turn_id="", **_):   # 不管是谁问的（窗口、ComfyUI 报错解释），都记进来
             m = {"role": "user", "text": text, "time": time.time()}
@@ -892,6 +997,12 @@ def create(data_dir, recorder=None, agents=None, default_target=None, characters
             c.perm_row.addStretch(); c.perm.show()
             self.show_and_raise()
 
+        def on_tools(self, tools, agent_id="", turn_id="", **_):
+            """交接卡用（2026-12-15）：这一条回答里它读写了哪些文件、跑了什么，随对话存下（brain.reply 之前到）。"""
+            c = self.live.get((agent_id, turn_id))
+            if c is not None and tools:
+                c.m["tools"] = list(tools)
+
         def on_reply(self, text, ok, login_cmd, agent_id="", turn_id="", **_):
             key = (agent_id, turn_id)
             if not text:                                  # 群聊里没话要说（[PASS]）：那一格去掉
@@ -905,6 +1016,13 @@ def create(data_dir, recorder=None, agents=None, default_target=None, characters
                 c.m["text"] = text; c.m["time"] = time.time()
                 if not ok:
                     c.m["error"] = True
+                prob = "" if ok else problem_of(text)
+                if self.problems.get(agent_id, "") != prob:
+                    if prob:
+                        self.problems[agent_id] = prob
+                    else:
+                        self.problems.pop(agent_id, None)
+                    self.refresh_rail()
                 c.streaming = False; c.activity.hide(); c.perm.hide(); c.refresh()
                 self.conv["updated"] = time.time()
             self.set_busy(bool(self.live)); self.save()
@@ -917,7 +1035,7 @@ def create(data_dir, recorder=None, agents=None, default_target=None, characters
             """停止按钮一直在；有 AI 在回、或者还在念，才能按（一按全停：回复、朗读、下一轮群聊）。"""
             self.stop_btn.setEnabled(bool(self.busy or self.reading))
 
-        def send(self):                     # 回答中也能发：你一开口，正在说的都停下接你这句
+        def send(self):                     # 回答中也能发：马上送进去，不排队，也不打断手上的活；要全停按“停止”（2026-12-15 用户定）
             text = self.input.toPlainText().strip()
             if not text and not self.image and not self.files:
                 return
@@ -927,11 +1045,18 @@ def create(data_dir, recorder=None, agents=None, default_target=None, characters
             tg = self.targets()
             if not tg:
                 self.hint.setText(t("chat.pick_someone")); return
+            if len(tg) > 1:
+                mode = self.mode_from_words(text)
+                if mode != self.mode():
+                    self.set_mode(mode)
+                if not self.lead() and not self.choose_lead():
+                    self.hint.setText(t("chat.pick_lead")); return
             if self.files:
                 text += "\n\n" + t("chat.attached", paths="\n".join(self.files))
             self.input.clear(); img = self.image; self.set_image(""); self.set_files([])
             bus.publish("avatar.set_state", state="working")
-            bus.publish("brain.ask", text=text, image=img, targets=tg, turn_id=f"{time.time():.3f}", speak=True)
+            bus.publish("brain.ask", text=text, image=img, targets=tg, turn_id=f"{time.time():.3f}", speak=True,
+                        mode=self.mode(), lead=self.lead())
 
         # ---- 打开 ----
         def open(self, image="", text=""):
@@ -1010,10 +1135,12 @@ def create(data_dir, recorder=None, agents=None, default_target=None, characters
     bus.subscribe("brain.agent", win.on_agent)
     bus.subscribe("brain.activity", win.on_activity)
     bus.subscribe("brain.permission", win.on_permission)
+    bus.subscribe("brain.tools", win.on_tools)
     bus.subscribe("brain.reply", win.on_reply)
     bus.subscribe("speech.speaking", win.on_speaking)
     bus.subscribe("ui.ptt", win.on_ptt)
     bus.subscribe("brain.models", win.on_models)
+    bus.subscribe("brain.memory", win.on_memory)
     bus.subscribe("ui.language_changed", win._retranslate)
     bus.subscribe("ui.theme_changed", win.restyle)
     bus.subscribe("agent.switched", lambda profile_id: win.refresh_rail())

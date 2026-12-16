@@ -45,7 +45,9 @@
       "image": "str: 图片文件路径，没有就空字符串",
       "targets": "list: 要问哪几家（档案 id）；不给或空＝当前默认那家；不止一家＝群聊",
       "turn_id": "str: 这一问的编号（对话窗口用来对上回答），可空",
-      "speak": "bool: True＝回答照常朗读；False＝不念（ComfyUI 出错分析，免得突然出声）"
+      "speak": "bool: True＝回答照常朗读；False＝不念（ComfyUI 出错分析，免得突然出声）",
+      "mode": "str: 群聊模式 work＝执行（只发领头，领头 @ 派活）/ discuss＝讨论（同时发给每家）；单聊不管",
+      "lead": "str: 领头的档案 id（用户在群聊开头选）；空或不在 targets 里＝targets 第一家"
     },
     "desc": "问大脑一句（可带一张图）"
   },
@@ -60,6 +62,14 @@
       "text": "str: 同 ui.explain_error 的问题"
     },
     "desc": "侧边栏没勾 AI：报错气泡出“让 AI 分析”按钮，点了打开对话窗口并把问题填进输入框（不自动发）"
+  },
+  "brain.tools": {
+    "desc": "一个 AI 这次回答里读写了哪些文件、跑了什么命令（交接卡用，2026-12-15）；在 brain.reply 之前发",
+    "fields": {
+      "tools": "list[str]",
+      "agent_id": "str: 哪一家（档案 id）",
+      "turn_id": "str: 这一问的编号"
+    }
   },
   "brain.reply": {
     "fields": {
@@ -240,12 +250,36 @@
     },
     "desc": "右键菜单要列这家能换的模型：大脑去问（ACP 问它自己，API 问服务商），回 brain.models"
   },
+  "brain.memory": {
+    "fields": {
+      "percent": "int: 0-100；100＝再说就答不出来了",
+      "agent_id": "str: 哪一家（档案 id）",
+      "turn_id": "str: 这一问的编号（重开会话时为空）"
+    },
+    "desc": "这一家的记忆（会话）用了多少；只有会报的接法才发（2026-12-16）"
+  },
   "brain.models": {
     "fields": {
       "agent_id": "str: 档案 id",
       "options": "list: [{id, name, category(model/thought_level), current, choices:[[值, 名字]]}]；普通命令行接法是空的"
     },
     "desc": "这家能换的模型 / 思考深度"
+  },
+  "ui.open_legal": {
+    "fields": {},
+    "desc": "设置里点“免责声明”：打开使用协议（只看）（2026-12-15）"
+  },
+  "ui.clear_memory": {
+    "fields": {
+      "agent_id": "str: 档案 id"
+    },
+    "desc": "右键头像“清空它的记忆”：只让这一家从新会话开始；别家、聊天记录、文件不动（2026-12-16）"
+  },
+  "ui.free_vram": {
+    "fields": {
+      "agent_id": "str: 档案 id（本地模型卡）"
+    },
+    "desc": "右键本地模型头像“腾出显存”：让本地模型（Strata）把模型从显卡卸下，服务不关（2026-12-15）"
   },
   "ui.set_model": {
     "fields": {

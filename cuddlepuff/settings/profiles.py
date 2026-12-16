@@ -20,10 +20,13 @@ PROVIDERS = {
                     "api": "https://api.openai.com/v1", "model": "gpt-6.2-sol"},          # Codex 要求在 Git 仓库里跑，--skip-git-repo-check 跳过（用户实测可用）
     "grok":        {"name": "Grok", "cli": {"exe": "grok", "cli_command": "grok -p {prompt}", "cli_continue": "--continue", "cli_continue_command": ""},
                     "api": "https://api.x.ai/v1", "model": "grok-4.7"},
-    # Gemini 只走 API（2026-12-12）：旧 Gemini CLI 6-18 起不给个人账号用；新的 Antigravity CLI（agy）条款第 6 条 / FAQ
-    # 不许包在第三方应用里调用（可能封号），所以桌宠不接命令行。个人用户（含学生免费）用 Google AI Studio 的免费密钥走 API。
-    "gemini":      {"name": "Gemini", "cli": None,
-                    "api": "https://generativelanguage.googleapis.com/v1beta/openai/", "model": "gemini-3.8-flash"},
+    # Gemini：2026-12-12 曾只留 API（谷歌常见问题说个人订阅不支持被第三方程序包着用）；2026-12-15 用户定：
+    # 桌宠只是接入的壳，命令行、API 两边都摆上，用哪种由用户自己决定（风险写在使用协议里）。
+    # 命令行＝Google 官方的 Antigravity CLI（agy，替代旧 Gemini CLI）；它自带 ACP 模式“agy acp”（官方文档 antigravity.google/docs/cli/acp）。
+    # 新建卡片默认 API（多数人没装 agy；谷歌也建议第三方软件用 API 密钥），装了的自己拨到命令行。
+    "gemini":      {"name": "Gemini", "cli": {"exe": "agy", "cli_command": "agy -p {prompt}", "cli_continue": "", "cli_continue_command": ""},
+                    "api": "https://generativelanguage.googleapis.com/v1beta/openai/", "model": "gemini-3.8-flash",
+                    "default_mode": "api"},
     "qwen":        {"name": "Qwen", "cli": {"exe": "qwen", "cli_command": "qwen -p {prompt}", "cli_continue": "--continue", "cli_continue_command": ""},
                     "api": "https://dashscope-intl.aliyuncs.com/compatible-mode/v1"},
     "kimi":        {"name": "Kimi", "cli": {"exe": "kimi", "cli_command": "kimi -p {prompt}", "cli_continue": "--continue", "cli_continue_command": ""},
@@ -42,7 +45,11 @@ PROVIDERS = {
     "lmstudio":    {"name": "LM Studio", "cli": None, "api": "http://localhost:1234/v1"},
     # 俄罗斯：Yandex AI Studio（YandexGPT），OpenAI 兼容，另要“目录 ID”（folder ID，请求头 OpenAI-Project），模型写成 gpt://<目录ID>/yandexgpt/latest
     "yandex":      {"name": "", "cli": None, "api": "https://ai.api.cloud.yandex.net/v1", "project": True},
-    "local":       {"name": "", "cli": None, "api": "http://127.0.0.1:8000/v1"},       # 本地模型（如 Strata）：只有 API
+    # 本地模型（如 Strata）。API 一边只能聊文字；本机一边 = 给它套上 DeepSeek Harness 这层“壳”（2026-12-15 用户定：
+    # 就用原来这张本地模型卡，不另加卡），壳负责读文件、看图、动手，思考的还是本地模型（Harness 设置里选的那个）。
+    # 平常走 ACP（见 ACP_HARNESS）；这里的命令行只是关掉“实时显示”时的备用（一问一答）。
+    "local":       {"name": "", "cli": {"exe": "dsh", "cli_command": "dsh --profile headless {prompt}", "cli_continue": "", "cli_continue_command": ""},
+                    "api": "http://127.0.0.1:8000/v1"},
     "custom":      {"name": "", "cli": {"exe": "", "cli_command": "", "cli_continue": "", "cli_continue_command": ""}, "api": ""},
 }
 # 有国际版和国内版两个地址的几家：设置里 API 一边多一个“国际版 | 国内版”滑杆，滑到哪边就用哪边的官方地址。
@@ -81,7 +88,7 @@ def set_region(profile, region):
 ORDER = ["claude_code", "codex", "grok", "gemini", "qwen", "kimi", "deepseek", "doubao", "glm", "minimax", "mistral", "yandex", "openrouter", "groq", "ollama", "lmstudio", "local", "custom"]
 # 命令行那一边能走 ACP（新连接方式）的家：程序后面接这些参数就进入 ACP 模式。走 ACP 才有授权弹窗（允许 / 拒绝）。
 # grok 2026-12-11 实测 1.0.106；gemini --acp、qwen --acp、kimi acp 按各家官方文档（2026-12-11 查，用户电脑上没装，未实测）
-ACP_ARGS = {"grok": "agent stdio", "qwen": "--acp", "kimi": "acp"}   # gemini 已去掉命令行（见 PROVIDERS）
+ACP_ARGS = {"grok": "agent stdio", "qwen": "--acp", "kimi": "acp", "gemini": "acp"}   # gemini＝agy acp（2026-12-15 加回，官方文档）
 # ACP 模式是另一个程序的家：和命令行程序装在一起（Mistral Vibe 另带 vibe-acp，按官方说明，未实测）
 ACP_CLI_EXE = {"mistral": "vibe-acp"}
 # 命令行一边要靠官方连接小程序的家（装在 agents/<名字>/ 下），小程序去调用户自己装的命令行程序、用它自己的登录，桌宠不碰登录。
@@ -92,6 +99,75 @@ ACP_CLI_EXE = {"mistral": "vibe-acp"}
 # 档案里的 agent_mode 可以改（read-only / workspace-write / agent / agent-full-access），不写就用工作区模式。
 ACP_CLI_HELPER = {"codex": {"dir": "codex", "entry": "node_modules/@agentclientprotocol/codex-acp/dist/index.js",
                             "path_env": "CODEX_PATH", "mode_env": "INITIAL_AGENT_MODE", "mode_default": "workspace-write"}}
+# 本机一边借“桌面版自带命令行”当壳的卡：本地模型卡借 DeepSeek Harness（Electron 程序，dsh.cmd 只是用 ELECTRON_RUN_AS_NODE 跑它里面的 cli.js）。
+# 桌宠不经 dsh.cmd，直接起那个 exe：停止时杀的就是它本身，不会留下没人管的子进程（2026-12-15 实测 headless 空转时 cmd 杀不干净）。
+# “--profile acp”是它的 ACP 模式；“--patch 用户桌面版的设置”让它用用户在 Harness 设置里选的模型（如本地 Strata），桌宠不另设模型。
+ACP_HARNESS = {"local": {"bin": ("resources", "runtime", "cli", "bin", "dsh.cmd"), "exe": "DeepSeek Harness.exe",
+                            "cli_js": ("resources", "app.asar", "dsh", "node_modules", "@deepseek-ai", "dsh-desktop-host", "lib", "cli.js"),
+                            "home_env": "DSH_HOME", "home": ".dsh", "patch": ("profiles", "desktop", "cordis.patch.yml"),
+                            "app_names": ("DeepSeek Harness", "deepseekharness", "DeepSeekHarness")}}
+
+
+def harness_root(pid, cmd=""):
+    """这家桌面版的安装文件夹：先看命令里写的程序（dsh.cmd 在安装文件夹下 resources\\runtime\\cli\\bin），再在常见位置找。找不到返回 None。"""
+    import os, string
+    h = ACP_HARNESS.get(pid)
+    if not h:
+        return None
+    prog = program_of(cmd) if cmd else ""
+    if prog and Path(prog).name.lower() == h["bin"][-1]:
+        root = Path(prog).resolve().parents[len(h["bin"]) - 1]
+        if (root / h["exe"]).is_file():
+            return root
+    cands = []
+    for base in (os.environ.get("LOCALAPPDATA"), os.environ.get("ProgramFiles"), os.environ.get("ProgramFiles(x86)")):
+        if base:
+            cands += [Path(base) / "Programs" / n for n in h["app_names"]] + [Path(base) / n for n in h["app_names"]]
+    if os.name == "nt":                              # 装在某个盘根目录下（如 E:\deepseekharness）
+        cands += [Path(f"{d}:\\") / n for d in string.ascii_uppercase if Path(f"{d}:\\").exists() for n in h["app_names"]]
+    for c in cands:
+        if (c / h["exe"]).is_file():
+            return c
+    return None
+
+
+def harness_patch(pid):
+    """用户桌面版的设置文件（其中有用户在 Harness 里选的模型）；没有返回 None。"""
+    import os
+    h = ACP_HARNESS[pid]
+    home = Path(os.environ.get(h["home_env"]) or (Path.home() / h["home"]))
+    f = home.joinpath(*h["patch"])
+    return f if f.is_file() else None
+
+
+def harness_model(pid):
+    """用户在桌面版设置里选的模型（它的 ACP 模式开会话时不看这一项，默认用 DeepSeek 官方，2026-12-15 实测），
+    换成 ACP 会话“模型”选项的值：'["提供方","模型"]'。读不到返回空。"""
+    import json, re
+    f = harness_patch(pid) if pid in ACP_HARNESS else None
+    if f is None:
+        return ""
+    try:
+        txt = f.read_text(encoding="utf-8")
+    except OSError:
+        return ""
+    m = re.search(r"^- id:\s*agent-default-model\s*$(.*?)(?=^- id:|\Z)", txt, re.M | re.S)
+    if not m:
+        return ""
+    prov = re.search(r"^\s+provider:\s*['\"]?([^'\"\s]+)", m.group(1), re.M)
+    model = re.search(r"^\s+model:\s*['\"]?([^'\"\s]+)", m.group(1), re.M)
+    return json.dumps([prov.group(1), model.group(1)], separators=(",", ":")) if prov and model else ""
+
+
+def acp_options(profile):
+    """开 ACP 会话后要设的选项：用户在桌宠右键菜单选过的优先；DeepSeek Harness 没选过就用桌面版设置里的模型。"""
+    opts = dict(profile.get("acp_options") or {})
+    pid = profile.get("provider")
+    if profile.get("mode") != "api" and pid in ACP_HARNESS and "model" not in opts:
+        m = harness_model(pid)
+        if m:
+            opts["model"] = m
+    return opts
 
 
 # API 那一边也能走 ACP 的家：用官方连接小程序（npm 包，装在 agents/<名字>/ 下），用户的 API 密钥经环境变量交给它。
@@ -138,7 +214,7 @@ def can_acp(profile):
     pid = profile.get("provider")
     if profile.get("mode") == "api":
         return pid in ACP_API
-    return pid in ACP_ARGS or pid in ACP_CLI_EXE or pid in ACP_CLI_HELPER
+    return pid in ACP_ARGS or pid in ACP_CLI_EXE or pid in ACP_CLI_HELPER or pid in ACP_HARNESS
 
 
 def acp_command(profile):
@@ -153,6 +229,14 @@ def acp_command(profile):
         return f'{_quote(find_exe("node"))} "{f}"' if f else ""
     if not has_cli(profile):
         return ""
+    if pid in ACP_HARNESS:                           # 桌面版自带的命令行：直接起它的 exe 跑 ACP 模式
+        h = ACP_HARNESS[pid]
+        root = harness_root(pid, profile.get("cli_command", ""))
+        if root is None:
+            return ""
+        cmd = f'"{root / h["exe"]}" --expose-internals "{root.joinpath(*h["cli_js"])}" --profile acp'
+        patch = harness_patch(pid)
+        return cmd + (f' --patch "{patch}"' if patch else "")
     exe = program_of(profile.get("cli_command", "")) or find_exe(PROVIDERS[pid]["cli"]["exe"])
     if pid in ACP_CLI_HELPER:                        # 连接小程序（node）去调用户自己的命令行程序
         f = acp_api_entry(pid, ACP_CLI_HELPER)
@@ -189,6 +273,8 @@ def is_usable(profile):
 def acp_env(profile, key):
     """API 一边走 ACP 时交给连接小程序的环境变量：密钥、模型；地址不是官方默认的才给。"""
     pid = profile.get("provider")
+    if profile.get("mode") != "api" and pid in ACP_HARNESS:
+        return {"ELECTRON_RUN_AS_NODE": "1"}         # 和 dsh.cmd 一样：把这个 exe 当 Node 用，不开窗口
     if profile.get("mode") != "api":                 # 命令行一边：告诉连接小程序用户自己的命令行程序在哪
         h = ACP_CLI_HELPER.get(pid)
         if not h:
@@ -218,7 +304,7 @@ FEATURED = ["claude_code", "codex", "gemini", "grok", "deepseek", "mistral", "ya
 PRESETS = {k: v for k, v in PROVIDERS.items() if v["cli"] and v["cli"]["exe"]}   # 有命令行预设的几家
 
 # 常见的装机位置（不在 PATH 里时用来找到程序）；找不到就留程序名，用户自己改成完整路径
-_KNOWN_DIRS = {"claude": [".local/bin"], "grok": [".grok/bin"], "codex": ["AppData/Local/Programs/OpenAI/Codex/bin"], "vibe": [".local/bin"]}
+_KNOWN_DIRS = {"claude": [".local/bin"], "grok": [".grok/bin"], "agy": ["AppData/Local/agy/bin", ".local/bin"], "codex": ["AppData/Local/Programs/OpenAI/Codex/bin"], "vibe": [".local/bin"]}
 
 
 def provider_name(pid):
@@ -258,6 +344,11 @@ def find_exe(exe):
             p = Path.home() / d / name
             if p.exists():
                 return str(p)
+    for pid, h in ACP_HARNESS.items():            # 桌面版自带的命令行（如 DeepSeek Harness 的 dsh）：在它的安装文件夹里
+        if Path(h["bin"][-1]).stem == exe:
+            root = harness_root(pid)
+            if root is not None and root.joinpath(*h["bin"]).is_file():
+                return str(root.joinpath(*h["bin"]))
     return exe
 
 
@@ -275,6 +366,8 @@ def apply_cli_preset(profile, pid):
         return (exe + cmd[len(pre["exe"]):]) if cmd.startswith(pre["exe"]) else cmd
     profile.update(cli_command=fill(pre["cli_command"]), cli_continue=pre["cli_continue"],
                    cli_continue_command=fill(pre["cli_continue_command"]) if pre["cli_continue_command"] else "")
+    if pid in ACP_HARNESS and harness_patch(pid):     # 备用的一问一答也用用户在桌面版里选的模型
+        profile["cli_command"] = profile["cli_command"].replace("{prompt}", f'--patch "{harness_patch(pid)}" {{prompt}}')
     return profile
 
 
@@ -295,7 +388,8 @@ def set_provider(profile, pid):
 
 def new_profile(pid="custom", name=""):
     p = {"id": uuid.uuid4().hex[:8], "name": name or provider_name(pid), "provider": pid,
-         "mode": "cli" if PROVIDERS[pid]["cli"] is not None else "api",
+         # 借壳的卡（本地模型）：新建时默认 API（多数用户没装那个壳），装了的自己把滑杆拨到本机
+         "mode": "cli" if PROVIDERS[pid]["cli"] is not None and pid not in ACP_HARNESS and PROVIDERS[pid].get("default_mode") != "api" else "api",
          "cli_command": "", "cli_continue": "", "cli_continue_command": "",
          "base_url": "", "model": "", "remember_key": True}
     return set_provider(p, pid)
@@ -442,6 +536,11 @@ def repair(profile):
     """预设那几家的命令行程序找不到了（比如软件更新后带版本号的旧路径没了）：按预设在本机重新找、重新填。
     自定义命令不动；这台电脑上也找不到这个程序时不动。改了返回 True。"""
     pid = profile.get("provider")
+    if pid in PRESETS and not profile.get("cli_command"):   # 以前只有 API 的卡（本地模型、Gemini）新加了命令行一边：本机装了就填好
+        if find_exe(PRESETS[pid]["cli"]["exe"]) == PRESETS[pid]["cli"]["exe"]:
+            return False
+        apply_cli_preset(profile, pid)
+        return True
     if pid not in PRESETS or not profile.get("cli_command"):
         return False
     if program_of(profile.get("cli_command", "")):

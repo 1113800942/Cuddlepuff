@@ -39,11 +39,17 @@ Skins and easter eggs:
   - APIs: Anthropic, OpenAI, Google, xAI, DeepSeek, Qwen, Kimi, Mistral,
     OpenRouter, Groq and any OpenAI-compatible service
   - Local models: Ollama, LM Studio or any OpenAI-compatible server on your PC
+- **A team that checks its own work.** Pick a lead: it plans the job, hands tasks to
+  the others and asks another AI to review the result. A review only counts when it goes
+  item by item. Connect at least two different AIs for this.
+- **Skills.** Click **Skills**, install a skill folder or zip, and tick it. Every AI in
+  every chat then follows the same instructions.
 - **Work, not just chat.** Attach files, paste or drag in images, take a
   screenshot and ask about it, or use push-to-talk voice input.
 - **Answers read aloud** with an offline voice engine (MOSS-TTS-Nano) that runs
   on your own computer. Import or clone voices and give each AI its own.
-- **ComfyUI companion.** Get told when your ComfyUI run is finished.
+- **ComfyUI companion.** Get told when your ComfyUI run is finished, and free a Strata
+  local model's video memory before a run.
 - **Desktop pets.** Nine built-in characters with idle animations and little
   dance and easter-egg clips. Import new skins, or make one online from a single drawing
   with [Cuddlepuff Skin Maker](https://www.runninghub.ai/zh-cn/ai-detail/2132006355690442753?inviteCode=aolwbd1n).

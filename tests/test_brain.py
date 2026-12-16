@@ -27,10 +27,11 @@ def test_ask_cli_with_fake_command_reaches_reply():
     import threading
     done = threading.Event()
     brain.start(lambda: s, lambda e, p: (got.append((e, p)), done.set()) if e == "brain.reply" else None)
-    bus.publish("brain.ask", text="abc", image="", targets=[], turn_id="", speak=True)
+    bus.publish("brain.ask", text="abc", image="", targets=[], turn_id="", speak=True, mode="work", lead="")
     assert done.wait(20)
     e, p = got[0]
-    assert e == "brain.reply" and p["text"] == "cba" and p["ok"] and p["login_cmd"] == ""
+    # 第一次问一家时前面带着【进度】规矩（2026-12-15 交接卡），假命令把整句倒过来：用户这句在最后，倒过来就在最前
+    assert e == "brain.reply" and p["text"].startswith("cba") and p["ok"] and p["login_cmd"] == ""
 
 
 def test_windows_path_backslashes_kept():
@@ -52,7 +53,7 @@ def test_not_logged_in_gives_login_cmd():
     s = {"brain": {"mode": "cli", "cli_command": f'"{py}" -c "import sys;print(\'Not logged in · Please run /login\');sys.exit(1)" {{prompt}}',
                    "cli_continue": "", "continue_session": False}}
     brain.start(lambda: s, lambda e, p: (got.append(p), done.set()) if e == "brain.reply" else None)
-    bus.publish("brain.ask", text="hi", image="", targets=[], turn_id="", speak=True)
+    bus.publish("brain.ask", text="hi", image="", targets=[], turn_id="", speak=True, mode="work", lead="")
     assert done.wait(20)
     assert got[0]["ok"] is False and got[0]["login_cmd"]
 
@@ -98,6 +99,7 @@ def _run_ask(s, text, image="", during=None, wait=20):
     import threading
     from cuddlepuff import brain, bus
     bus.reset()                       # 别让前面测试订阅的 brain.ask 也跟着答
+    brain._seats.clear(); brain._log.clear()   # 从空对话开始：会话断了会补前文，别把前面测试的话补过来
     got, done = [], threading.Event()
     def post(e, p):
         got.append((e, p))
@@ -106,7 +108,7 @@ def _run_ask(s, text, image="", during=None, wait=20):
         if e == "brain.reply":
             done.set()
     brain.start(lambda: s, post)
-    bus.publish("brain.ask", text=text, image=image, targets=[], turn_id="", speak=True)
+    bus.publish("brain.ask", text=text, image=image, targets=[], turn_id="", speak=True, mode="work", lead="")
     assert done.wait(wait)
     return got
 
@@ -153,14 +155,14 @@ def test_acp_stop(tmp_path):
         brain.close_acp()
 
 
-def test_group_chat_both_answer_and_stop_after_rounds():
-    """群聊：两家同时答，各自带 agent_id；没人插话时最多自己接 3 轮；都 [PASS] 就停。"""
+def test_group_discuss_both_answer_once():
+    """群聊讨论模式：两家同时答，各带自己的 agent_id；答一次就停，不再自动来回（2026-12-15 改）。"""
     import sys, threading, time
     bus.reset()
     py = sys.executable
     def conf(aid=""):
         word = {"a": "ALPHA", "b": "BETA"}.get(aid, "X")
-        code = f"import sys;q=sys.argv[1];print('[PASS]' if 'PASS' in q else '{word}')"
+        code = f"print('{word}')"
         return {"brain": {"mode": "cli", "cli_command": f'"{py}" -c "{code}" {{prompt}}', "cli_continue": "",
                           "continue_session": False, "label": word}}
     got = []; lock = threading.Lock()
@@ -168,14 +170,12 @@ def test_group_chat_both_answer_and_stop_after_rounds():
         with lock:
             got.append((e, p))
     brain.start(conf, post)
-    bus.publish("brain.ask", text="大家好", image="", targets=["a", "b"], turn_id="t1", speak=True)
-    time.sleep(6)
+    bus.publish("brain.ask", text="大家好", image="", targets=["a", "b"], turn_id="t1", speak=True, mode="discuss", lead="")
+    time.sleep(5)
     replies = [p for e, p in got if e == "brain.reply"]
-    first = [p for p in replies if p["text"] in ("ALPHA", "BETA")]
-    assert {p["agent_id"] for p in first} == {"a", "b"}
+    assert sorted(p["text"] for p in replies) == ["ALPHA", "BETA"]
+    assert {p["agent_id"] for p in replies} == {"a", "b"}
     assert all(p["turn_id"] == "t1" for p in replies)
-    assert len(replies) <= 2 * 4                 # 第一轮 + 最多 3 轮
-    assert any(p["text"] == "" for p in replies)  # 第二轮看到“没话就 [PASS]”：两家都不说了
 
 
 def test_catchup_text_shortens_older():

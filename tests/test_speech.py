@@ -63,7 +63,7 @@ def test_user_speaks_stops_reading():
     sp._play = lambda samples, rate: time.sleep(0.3)
     bus.publish("brain.delta", text="一。二。三。四。", agent_id="a", turn_id="1")
     _wait(lambda: said)
-    bus.publish("brain.ask", text="停一下", image="", targets=[], turn_id="2", speak=True)
+    bus.publish("brain.ask", text="停一下", image="", targets=[], turn_id="2", speak=True, mode="work", lead="")
     time.sleep(0.8)
     assert len(said) <= 2
 
@@ -412,7 +412,7 @@ def test_quiet_ask_is_not_read_aloud(tmp_path):
     heard, stops = [], []
     sp.synth = lambda sentence, lang, voice: (heard.append(sentence), "skip")[1]
     old = sp.interrupt; sp.interrupt = lambda: (stops.append(1), old())[1]
-    bus.publish("brain.ask", text="q", image="", targets=["x"], turn_id="explain-1", speak=False)
+    bus.publish("brain.ask", text="q", image="", targets=["x"], turn_id="explain-1", speak=False, mode="work", lead="")
     bus.publish("brain.reply", text="分析结果。", ok=True, login_cmd="", agent_id="x", turn_id="explain-1")
     _wait(lambda: heard, 1.0)
     assert heard == [] and stops == []

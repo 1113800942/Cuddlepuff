@@ -36,10 +36,13 @@ Grok、DeepSeek、通义千问，或者你自己的本地模型，它们就在�
   - API：Anthropic、OpenAI、Google、xAI、DeepSeek、通义千问、Kimi、Mistral、
     OpenRouter、Groq，以及任何 OpenAI 兼容的服务
   - 本地模型：Ollama、LM Studio，或你电脑上任何 OpenAI 兼容的服务
+- **分工干活，互相审核。** 选一个领头：它定计划、派活，再请另一家 AI 审核。审核必须逐条写清楚才算数。
+  要用这个，至少接两个不同的 AI。
+- **技能。** 点 **技能**，装上技能文件夹或压缩包，勾上就行。所有对话里的每个 AI 都按同一套规矩做事。
 - **能干活，不只是聊天。** 可以加附件、粘贴或拖入图片、截图提问，也可以按住快捷键说话。
 - **回答会念出来。** 用的是在你自己电脑上运行的离线语音（MOSS-TTS-Nano）。
   可以导入或克隆声音，给每个 AI 配上自己的嗓音。
-- **ComfyUI 陪跑。** ComfyUI 跑完了会告诉你。
+- **ComfyUI 陪跑。** ComfyUI 跑完了会告诉你；跑图前还能腾出 Strata 本地模型占的显存。
 - **桌面宠物。** 自带九个角色，有待机小动作和跳舞彩蛋。可以导入新皮肤，也可以只传一张图，
   用 [Cuddlepuff 皮肤生成](https://www.runninghub.ai/zh-cn/ai-detail/2132006355690442753?inviteCode=aolwbd1n)
   在线做一个。

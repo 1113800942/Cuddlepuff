@@ -140,6 +140,7 @@ QFrame#rail{{background:{c['side']};border-right:2px solid {c['line']}}}
 QPushButton#avatar{{background:{c['chip']};border:3px solid transparent;border-radius:26px;font-size:20px;font-weight:800;color:{c['text']}}}
 QPushButton#avatar:checked{{border:3px solid {c['accent']};background:{c['card']}}}
 QPushButton#avatar:hover{{border-color:{c['line']}}}
+QPushButton#avatar[ring="true"],QPushButton#avatar[ring="true"]:checked,QPushButton#avatar[ring="true"]:hover{{border-color:transparent}}
 QLabel#tick{{background:{c['accent']};color:{c['on_accent']};border-radius:10px;font-size:11px;font-weight:800}}
 QLabel#avatarname{{color:{c['muted']};font-size:11px;padding-bottom:8px}}
 QPushButton#railicon{{background:transparent;border:none;border-radius:12px;font-size:18px}}

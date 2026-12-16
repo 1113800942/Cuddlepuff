@@ -40,6 +40,9 @@ class Fake(Agent):
             await say(part)
             if "slow" in text:
                 await asyncio.sleep(0.1)
+        if "usage" in text:                      # 报这段对话用了多少（DeepSeek Harness 会报）
+            from acp.schema import UsageUpdate
+            await self.conn.session_update(session_id=session_id, update=UsageUpdate(used=49152, size=131072))
         return PromptResponse(stop_reason="end_turn")
 
 

@@ -33,6 +33,17 @@ def _first_text_scale():
         return 1.0
 
 
+def _skill_lib():
+    """技能库（2026-12-15）：对话窗口只认这几样函数；库在 brain.skills，勾选存在设置里。"""
+    from cuddlepuff.brain import skills
+    wd = lambda: str(settings.workdir())
+    def set_on(names):
+        s = settings.load(); s["skills_on"] = list(names); settings.save(s)
+    return {"list": lambda: skills.list_skills(wd()), "get_on": lambda: list(settings.load().get("skills_on") or []),
+            "set_on": set_on, "inspect": lambda p: skills.inspect(p, wd()), "install": lambda p: skills.install(p, wd()),
+            "delete": lambda n: skills.delete(n, wd()), "folder": lambda: str(skills.lib_dir(wd()))}
+
+
 def main():
     _log_to_file_if_no_console()
     i18n.set_language(settings.load().get("ui_language", "auto"))   # 界面语言：跟系统或用户手选
@@ -51,6 +62,12 @@ def main():
     single = shell.claim_single_instance()   # 只开一个：已经在运行就叫它出来，自己退出
     if single is None:
         return
+    from cuddlepuff import legal          # 使用协议（2026-12-15 用户定）：第一次打开先同意，不同意就退出
+    if settings.load().get("legal_agreed", 0) != legal.VERSION:
+        if not legal.ask_first_time():
+            return
+        s = settings.load(); s["legal_agreed"] = legal.VERSION; settings.save(s)
+    bus.subscribe("ui.open_legal", lambda: legal.open_dialog(QApplication.activeWindow()))   # 设置里“免责声明”
     relay = Relay()
     relay.sig.connect(lambda event, payload: bus.publish(event, **payload))
     win = shell.create_window(avatar.create_view(settings.load()["character"]))
@@ -88,7 +105,7 @@ def main():
     chat_win = chat.create(settings.path().parent, recorder=rec,  # noqa: F841   常开的对话窗口（双击桌宠打开）
                            agents=settings.usable_agents,
                            characters=lambda: avatar.list_characters(shell.CHARACTERS), avatar_choices=settings.characters,
-                           voice_choices=voice_choices)
+                           voice_choices=voice_choices, skill_lib=_skill_lib())
     def snip_ask():   # 框选截图 → 带图的“问一句”
         snip.start(lambda path: bus.publish("ui.open_chat", image=path, text=""))
     bus.subscribe("ui.snip", snip_ask)                                   # 对话窗口左栏的小图标

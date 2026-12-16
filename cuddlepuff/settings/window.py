@@ -164,6 +164,8 @@ def open_window(parent=None, voice_choices=None):   # i18n-fresh：每次打开�
         b = QPushButton(t(key)); b.setObjectName("tab"); b.setCheckable(True); b.setIconSize(QSize(20, 20))
         b._ico = ico; tabs.addButton(b, len(tab_btns)); sv.addWidget(b); tab_btns.append(b)
     sv.addStretch()
+    legal_btn = QPushButton(t("legal.link")); legal_btn.setObjectName("link")      # 免责声明：点开是第一次打开时那份协议（2026-12-15 用户）
+    legal_btn.clicked.connect(lambda: bus.publish("ui.open_legal")); sv.addWidget(legal_btn)
     note = QFrame(); note.setObjectName("note"); nl = QVBoxLayout(note); nl.setContentsMargins(12, 10, 12, 10)
     nt = QLabel(t("settings.shell_note")); nt.setObjectName("muted"); nt.setWordWrap(True); nl.addWidget(nt); sv.addWidget(note)
     tabs.idClicked.connect(stack.setCurrentIndex)

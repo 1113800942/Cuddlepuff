@@ -60,9 +60,10 @@ def test_switch_mode_on_one_card(mem, monkeypatch, tmp_path):
     assert b["mode"] == "openai" and b["base_url"] == "https://api.anthropic.com/v1"
 
 
-def test_local_provider_is_api_only():
+def test_local_provider_defaults_to_api():
+    # 2026-12-15 起本地模型卡多了本机一边（套 DeepSeek Harness 当壳，见 test_local_card_harness_shell），新建时仍默认 API
     p = profiles.new_profile("local")
-    assert p["mode"] == "api" and not profiles.has_cli(p) and p["base_url"].startswith("http://127.0.0.1")
+    assert p["mode"] == "api" and profiles.has_cli(p) and p["base_url"].startswith("http://127.0.0.1")
 
 
 def test_provider_fills_official_api_and_cli():
@@ -115,6 +116,46 @@ def test_domestic_providers_api_only():
         p = profiles.new_profile(pid)
         assert p["mode"] == "api" and not profiles.has_cli(p) and host in p["base_url"] and p["name"]
         assert profiles._provider_of_url(p["base_url"]) == pid
+
+
+def test_local_card_harness_shell(tmp_path, monkeypatch):
+    """本地模型卡（如 Strata）：API 一边照旧；本机一边给它套上 DeepSeek Harness 当壳，走 ACP 时直接起它的 exe（不经 dsh.cmd），带上用户桌面版的设置。"""
+    root = tmp_path / "deepseekharness"
+    (root / "resources" / "runtime" / "cli" / "bin").mkdir(parents=True)
+    (root / "resources" / "runtime" / "cli" / "bin" / "dsh.cmd").write_text("@echo off")
+    (root / "DeepSeek Harness.exe").write_text("")
+    home = tmp_path / "dsh_home"
+    (home / "profiles" / "desktop").mkdir(parents=True)
+    (home / "profiles" / "desktop" / "cordis.patch.yml").write_text("[]")
+    monkeypatch.setenv("DSH_HOME", str(home))
+    monkeypatch.setattr(profiles, "harness_root", lambda pid, cmd="": root if pid == "local" else None)
+    p = profiles.new_profile("local")
+    assert p["mode"] == "api" and profiles.has_cli(p) and "127.0.0.1" in p["base_url"]   # 新建默认 API
+    p["mode"] = "cli"
+    assert "dsh.cmd" in p["cli_command"] and "--profile headless" in p["cli_command"] and "cordis.patch.yml" in p["cli_command"]
+    assert profiles.can_acp(p)
+    cmd = profiles.acp_command(p)
+    assert cmd.startswith(f'"{root / "DeepSeek Harness.exe"}"') and "--profile acp" in cmd and "cordis.patch.yml" in cmd
+    assert "dsh.cmd" not in cmd                                   # 停止时要能杀到它本身
+    assert profiles.acp_env(p, "") == {"ELECTRON_RUN_AS_NODE": "1"}
+    api = dict(p, mode="api")
+    assert not profiles.can_acp(api) and profiles.acp_env(api, "k") == {}
+    # 没装桌面版：本机一边用不了
+    monkeypatch.setattr(profiles, "harness_root", lambda pid, cmd="": None)
+    q = profiles.new_profile("local")
+    assert q["mode"] == "api" and profiles.acp_command(dict(q, mode="cli")) == ""
+    # 旧档案（只有 API 时建的，命令行空着）：装了桌面版就补好
+    monkeypatch.setattr(profiles, "harness_root", lambda pid, cmd="": root if pid == "local" else None)
+    old = dict(q, cli_command="")
+    assert profiles.repair(old) and "dsh.cmd" in old["cli_command"]
+    # 跟着桌面版设置里选的模型（它的 ACP 模式自己不看这一项）；用户在桌宠右键菜单选过的优先
+    assert profiles.acp_options(p) == {}
+    (home / "profiles" / "desktop" / "cordis.patch.yml").write_text(
+        "- id: agent-default-model\n  name: x\n  config:\n    provider: strataqwen435b\n    model: qwen4-35b-a3b-openuncensored-q4_k_m\n"
+        "- id: locale\n  config:\n    preference: zh\n", encoding="utf-8")
+    assert profiles.acp_options(p) == {"model": '["strataqwen435b","qwen4-35b-a3b-openuncensored-q4_k_m"]'}
+    assert profiles.acp_options(dict(p, acp_options={"model": "mine"})) == {"model": "mine"}
+    assert profiles.acp_options(dict(p, mode="api")) == {}
 
 
 def test_more_providers():
@@ -218,7 +259,9 @@ def test_codex_acp_asks_before_leaving_workspace():
     p["agent_mode"] = "agent"
     assert P.acp_env(p, None)["INITIAL_AGENT_MODE"] == "agent"
     assert P.can_acp(dict(P.new_profile("qwen"), mode="cli")) and P.can_acp(dict(P.new_profile("mistral"), mode="cli"))
-    assert not P.has_cli(P.new_profile("gemini"))          # Gemini 只走 API（2026-12-12）
+    g = P.new_profile("gemini")                             # 2026-12-15 用户定：Gemini 命令行（agy）、API 两边都有，新建默认 API
+    assert P.has_cli(g) and g["mode"] == "api" and g["cli_command"].endswith("-p {prompt}")
+    assert P.can_acp(dict(g, mode="cli")) and P.acp_command(dict(g, mode="cli", cli_command="agy -p {prompt}", use_acp=True)).endswith(" acp")
 
 
 def test_why_unusable_gives_the_reason_shown_on_the_card(monkeypatch):
@@ -226,7 +269,7 @@ def test_why_unusable_gives_the_reason_shown_on_the_card(monkeypatch):
     from cuddlepuff.settings import profiles as P
     monkeypatch.setattr(P, "get_key", lambda p: "")
     monkeypatch.setattr(P, "program_of", lambda cmd: "")
-    assert P.why_unusable({"provider": "gemini", "mode": "cli"}) == "settings.card_no_cli"
+    assert P.why_unusable({"provider": "deepseek", "mode": "cli"}) == "settings.card_no_cli"      # 没有命令行版的家
     assert P.why_unusable({"provider": "claude_code", "mode": "cli", "cli_command": "claude -p {prompt}"}) == "settings.card_no_program"
     assert P.why_unusable({"id": "a", "provider": "grok", "mode": "api", "base_url": ""}) == "settings.card_no_url"
     assert P.why_unusable({"id": "a", "provider": "grok", "mode": "api", "base_url": "https://api.x.ai/v1"}) == "settings.card_no_key"

@@ -2,7 +2,7 @@
 QLabel 只在词的间隔处换行，长路径、长网址会把整个窗口撑宽；WrapText 放不下时在字中间也断开，宽度永远跟着窗口走。"""
 from PySide6.QtCore import Qt, QSize
 from PySide6.QtGui import QTextCursor, QTextOption
-from PySide6.QtWidgets import QFrame, QPlainTextEdit, QSizePolicy, QTextBrowser
+from PySide6.QtWidgets import QFrame, QPlainTextEdit, QSizePolicy, QTextBrowser, QWidget
 
 INPUT_MIN_LINES = 4          # 输入框空着时的高度（行）
 INPUT_MAX_SHARE = 0.4        # 最高长到窗口高度的几成，再多就在框里滚动
@@ -61,6 +61,14 @@ class WrapText(QTextBrowser):
 
     def wheelEvent(self, e):                     # 滚轮交给外面的对话区（上下滚、Ctrl＋滚轮调字号）
         e.ignore()
+
+
+class ScrollBox(QWidget):
+    """对话区滚动框里装消息的那一层。2026-12-15 用户：回复完了下面多出一大截空白。
+    原因：Qt 把“最矮能多矮”按每条消息挤到最窄时的高度来算（窄了字就排得很长），滚动框不肯比这个矮，
+    于是底下留出空白。这里只报最小宽度、不报最小高度，高度交给按真实宽度算的 heightForWidth。"""
+    def minimumSizeHint(self):
+        return QSize(super().minimumSizeHint().width(), 0)
 
 
 class GrowingInput(QPlainTextEdit):

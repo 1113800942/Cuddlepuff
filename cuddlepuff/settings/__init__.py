@@ -15,6 +15,8 @@ DEFAULTS = {
     "profiles": [],                  # 连接档案（AI 小伙伴），见 settings/profiles.py；密钥不在这里
     "hidden_featured": [],           # 用户点 × 收起的主流“未设置”卡片
     "active_profile": "",            # 正在用的档案 id
+    "skills_on": [],                 # 技能库里勾上的技能（文件夹名）；所有对话共用（2026-12-15 用户）
+    "legal_agreed": 0,               # 同意过的使用协议版本（cuddlepuff/legal 的 VERSION）；0＝还没同意过，第一次打开会问
     "comfy": {
         "enabled": True,
         "url": "http://127.0.0.1:8188",
@@ -150,7 +152,8 @@ def brain_for(pid):
             "default_model": profiles.PROVIDERS.get(p.get("provider"), {}).get("model", ""),   # 模型留空时用
             "project": p.get("project", "") if profiles.needs_project(p) else "",
             "continue_session": b.get("continue_session", True), "system_prompt": b.get("system_prompt", ""),
-            "label": agent_label(p), "workdir": str(workdir()), "acp_options": dict(p.get("acp_options") or {})}
+            "label": agent_label(p), "workdir": str(workdir()), "acp_options": profiles.acp_options(p),
+            "skills_on": list(s.get("skills_on") or [])}   # 技能库里勾上的（brain 交给进来的 AI）
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -243,7 +246,8 @@ def usable_agents():
     for p in s["profiles"]:
         if profiles.is_usable(p):
             out.append({"id": p["id"], "name": p.get("name") or "?", "label": agent_label(p), "avatar": avatar_path(p),
-                        "voice": p.get("voice", "")})
+                        "voice": p.get("voice", ""),
+                        "local": p.get("provider") == "local"})   # 本地模型卡：右键菜单多一项“腾出显存”（2026-12-15）
     return out
 
 
